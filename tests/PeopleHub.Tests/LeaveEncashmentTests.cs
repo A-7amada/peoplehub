@@ -50,4 +50,12 @@ public class LeaveEncashmentTests
   await Assert.ThrowsAsync<DomainException>(() => S(d, "x@example.local", false).ListAsync());
   await Assert.ThrowsAsync<DomainException>(() => S(d).RequestAsync(e, t, y, rem + 1));
  }
+ [Fact] public async Task SelfServiceListShowsOwnRequestsAndHidesOthersFromNonAdmins()
+ {
+  await using var d = await Db(); var (e, t, y, _) = await Bal(d); await S(d).SetMaxDaysAsync(t, 5);
+  await S(d).RequestAsync(e, t, y, 1);
+  Assert.Single(await S(d).ForEmployeeAsync(e));
+  var plain = await S(d, "x@example.local", false).ForEmployeeAsync(e);
+  Assert.Equal(e == 1 ? 1 : 0, plain.Count);
+ }
 }

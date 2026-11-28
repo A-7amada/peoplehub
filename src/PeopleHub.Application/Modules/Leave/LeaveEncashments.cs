@@ -26,6 +26,12 @@ public class LeaveEncashments(IRepository repo, ICurrentUser me, AuditService au
   audit.Log("LeaveEncashMax", "LeaveType", t.Code, $"{days} days per year ({(days == 0 ? "not allowed" : "allowed")}); days only, no payout amount; illustrative, not legally validated");
   await repo.SaveAsync();
  });
+ /// <summary>US-PH2-016 self-service: the employee sees their own encashment requests (days and status, decision note included); LeaveAdmin sees anyone's. Anyone else gets nothing.</summary>
+ public async Task<List<LeaveEncashment>> ForEmployeeAsync(int employeeId)
+ {
+  if (me.EmployeeId != employeeId && !me.Can(Perm.LeaveAdmin)) return [];
+  return await repo.ToListAsync(repo.Query<LeaveEncashment>().Where(x => x.EmployeeId == employeeId).OrderByDescending(x => x.Id));
+ }
  public async Task<List<LeaveEncashment>> ListAsync() { Guard(); return await repo.ToListAsync(repo.Query<LeaveEncashment>().OrderByDescending(x => x.Id)); }
  public Task RequestAsync(int employeeId, int leaveTypeId, int year, decimal days) => repo.AtomicAsync(async () =>
  {

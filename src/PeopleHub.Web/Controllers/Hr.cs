@@ -43,6 +43,7 @@ public class EmployeesController(Loc loc, EmployeeService svc, OrgService org, L
             ViewBag.Assignments=await svc.AssignmentsAsync(eid);
             ViewBag.Tab = tab; ViewBag.Components = await svc.ComponentsAsync();
             ViewBag.Balances = tab == "leave" && (me.EmployeeId==eid||me.Can(Perm.LeaveEvidence)) ? await leave.BalancesAsync(eid, clock.Today.Year) : [];
+            ViewBag.Encash=tab=="leave" ? await HttpContext.RequestServices.GetRequiredService<LeaveEncashments>().ForEmployeeAsync(eid) : new List<LeaveEncashment>();
             ViewBag.Ledger=tab=="leave" ? await leave.TransactionsAsync(eid,clock.Today.Year) : [];
             ViewBag.Types = await leave.TypesAsync();
             ViewBag.Year = clock.Today.Year;
