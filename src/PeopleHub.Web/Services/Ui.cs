@@ -38,7 +38,7 @@ public static class Ui
     public static IHtmlContent Icon(string name, int size = 18) =>
         new HtmlString($"<svg class='ic' width='{size}' height='{size}' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>{Paths.GetValueOrDefault(name, "")}</svg>");
 
-    private static readonly string[] Hues = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#14b8a6", "#ef4444"];
+    private static readonly string[] Hues = ["#0b7a85", "#d9a441", "#2f7be0", "#12a774", "#c2576f", "#7a5ad6", "#139aa6", "#d1453b"];
 
     public static IHtmlContent Avatar(Employee? e, Loc loc, int size = 32)
     {

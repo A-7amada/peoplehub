@@ -69,7 +69,7 @@ else {
     <a class="icon-btn" href="/Account/Lang?to=@(ar ? "en" : "ar")&returnUrl=@Uri.EscapeDataString(ret)" title="@T["nav.lang"]" style="width:auto;padding:0 12px;gap:6px;display:flex;align-items:center;font-weight:600">@Ui.Icon("globe", 16) @T["nav.lang"]</a>
     <a class="icon-btn" href="/System/Notifications" title="@T["nav.notifications"]">@Ui.Icon("bell") @if (unread > 0) { <span class="dot">@unread</span> }</a>
     <div class="userbox">
-      <span class="avatar" style="width:32px;height:32px;background:#eef0ff;color:#5b5bd6;font-size:13px">@User.Identity!.Name![..2].ToUpper()</span>
+      <span class="avatar" style="width:32px;height:32px;background:#e2f3f4;color:#0b7a85;font-size:13px">@User.Identity!.Name![..2].ToUpper()</span>
       <div><div class="nm">@User.Identity.Name</div><div class="rl">@T.RoleName(mainRole)</div></div>
     </div>
     <a class="icon-btn" href="/Account/Security" title="Security">@Ui.Icon("key")</a><form method="post" action="/Account/Logout" asp-antiforgery="true" style="margin:0"><button class="icon-btn" title="@T["nav.logout"]">@Ui.Icon("logout")</button></form>

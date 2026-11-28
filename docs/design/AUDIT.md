@@ -25,3 +25,9 @@ Open the style guide at `/design/styleguide.html` (static, anonymous, fictional 
 - D2: apply tokens to `site.css`, sign-in page, shell and dashboard, then each module in small pushed units with the 244 render check and pixel inspection.
 - D3: dark mode toggle in the app (stored per user), inline styles moved to classes.
 - Decision for Ahmed: pick palette A, B or C (B recommended). Everything else was delegated to the recommendation.
+
+## D2 progress (palette B, Nile)
+- Palette B (Nile) was chosen by the owner, relayed by the main agent. The Nile values (teal #0b7a85, sand background, amber accent) are applied as the site-wide CSS variables in `wwwroot/css/site.css`; hard-coded indigo colours in the CSS, layout, org chart, dashboard chart and avatar hues were replaced.
+- Fonts: Inter (Latin) and IBM Plex Sans Arabic (Arabic) are now loaded from `/fonts` via `@font-face` in `site.css`. Both are SIL OFL, self-hosted, no CDN. Before this change the site fell back to system fonts.
+- Table cells with the `num` class no longer wrap (employee codes and dates).
+- Not done yet: dark theme, motion and empty states, per-page polish (D3 to D7). Known open item: the fifth dashboard KPI card sits alone on its row.
