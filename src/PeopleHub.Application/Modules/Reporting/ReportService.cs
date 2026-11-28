@@ -77,7 +77,7 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
         return new DashboardData(kpis, byDept, trend, payTrend, byStatus, expiring, pending, hires, company);
     }
 
-    public static readonly string[] ReportKeys = ["employees", "attendance", "leave", "payroll", "turnover", "headcount", "payrolltrend", "approvalstats"];
+    public static readonly string[] ReportKeys = ["employees", "attendance", "leave", "payroll", "turnover", "headcount", "payrolltrend", "approvalstats", "documentexpiry"];
 
     public async Task<ReportTable> BuildAsync(string key, int year, int month)
     {
@@ -133,6 +133,10 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
                 all.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>())).Select(x => ("Salary advance", (Approvable)x)));
                 return new("approvalstats", ["Request kind", "Submitted", "Approved", "Rejected", "Cancelled", "Pending now", "Avg hours to decision", "Oldest pending (days)"],
                     ApprovalRows(all.Where(x => visible.Contains(x.R.EmployeeId)), year, month, DateTime.UtcNow));
+            case "documentexpiry":
+                if (!me.Can(Perm.EmpManage)) throw new DomainException("err.forbidden");
+                var docs = await repo.ToListAsync(repo.Query<EmployeeDocument>().Where(d => d.ExpiresOn != null));
+                return new("documentexpiry", ["Code", "Name", "Document", "Expires on", "Days left"], DocumentExpiryRows(docs, emps, new DateTime(year, month, 1).AddMonths(1).AddDays(-1), 90));
             case "headcount":
                 var allHist = await repo.ToListAsync(repo.Query<StatusHistory>());
                 var rows = HeadcountRows(emps, allHist, year, month);
@@ -162,6 +166,15 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
                 pending.Count == 0 ? "-" : Math.Floor(pending.Max(r => (now - r.CreatedAt).TotalDays)).ToString("0", CultureInfo.InvariantCulture)]);
         }
         return rows;
+    }
+
+    /// <summary>US-PH2-019 documents already expired or expiring within the window after the end of the chosen month, for working employees only. Days left is negative when already expired. Oldest expiry first.</summary>
+    public static List<List<string>> DocumentExpiryRows(IEnumerable<EmployeeDocument> docs, List<Employee> emps, DateTime asOf, int windowDays)
+    {
+        var byId = emps.Where(e => e.IsWorking).ToDictionary(e => e.Id);
+        return docs.Where(d => d.ExpiresOn != null && byId.ContainsKey(d.EmployeeId) && d.ExpiresOn.Value.Date <= asOf.Date.AddDays(windowDays))
+            .OrderBy(d => d.ExpiresOn).ThenBy(d => d.Id)
+            .Select(d => new List<string> { byId[d.EmployeeId].Code, byId[d.EmployeeId].FullName, d.Title, d.ExpiresOn!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ((int)(d.ExpiresOn.Value.Date - asOf.Date).TotalDays).ToString(CultureInfo.InvariantCulture) }).ToList();
     }
 
     static bool Gone(EmployeeStatus s) => s is EmployeeStatus.Resigned or EmployeeStatus.Terminated or EmployeeStatus.Retired;
