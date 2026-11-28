@@ -1,0 +1,54 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using PeopleHub.Application.Common.Tenancy;
+using PeopleHub.Domain.Entities;
+namespace PeopleHub.Infrastructure.Persistence;
+
+/// <summary>Platform-staff plan catalogue, plan assignment and usage snapshots (ADR-0023 stage 6, US-SUB-001/002/004). No invoices, no payment, no price rule: prices are placeholders for the owner. Every call is guarded on IsPlatform.</summary>
+public sealed class SubscriptionAdminService(AppDbContext db, ITenantContext tenant)
+{
+    static readonly Regex CodeRx = new("^[A-Z0-9][A-Z0-9-]{1,19}$", RegexOptions.Compiled);
+    void Guard() { if (!tenant.IsPlatform) throw new DomainException("err.platformOnly"); }
+    public async Task<List<Plan>> PlansAsync() { Guard(); return await db.Set<Plan>().AsNoTracking().OrderBy(x => x.Id).ToListAsync(); }
+    public async Task<Dictionary<int, Plan>> AssignmentsAsync()
+    {
+        Guard();
+        var subs = await db.Set<CompanySubscription>().AsNoTracking().ToListAsync(); var plans = await db.Set<Plan>().AsNoTracking().ToDictionaryAsync(x => x.Id);
+        return subs.Where(s => plans.ContainsKey(s.PlanId)).ToDictionary(s => s.CompanyId, s => plans[s.PlanId]);
+    }
+    public async Task AddPlanAsync(string code, string name, int maxActiveEmployees, decimal monthlyPrice, string actor)
+    {
+        Guard(); code = (code ?? "").Trim().ToUpperInvariant(); name = (name ?? "").Trim();
+        if (!CodeRx.IsMatch(code) || name.Length is 0 or > 80 || maxActiveEmployees is < 0 or > 100000 || monthlyPrice is < 0 or > 1000000 || decimal.Round(monthlyPrice, 2) != monthlyPrice) throw new DomainException("err.required");
+        if (await db.Set<Plan>().AnyAsync(x => x.Code == code)) throw new DomainException("err.required");
+        db.Add(new Plan { Code = code, Name = name, MaxActiveEmployees = maxActiveEmployees, MonthlyPrice = monthlyPrice });
+        db.Add(new PlatformAuditLog { At = DateTime.UtcNow, Actor = Who(actor), Action = "PlanAdded", CompanyId = 0, TenantSlug = "", Reason = $"{code}: max {maxActiveEmployees} active employees (0 = unlimited), price placeholder {monthlyPrice}" });
+        await db.SaveChangesAsync();
+    }
+    public async Task AssignAsync(int companyId, int? planId, string actor, string reason)
+    {
+        Guard(); reason = (reason ?? "").Trim(); if (reason.Length is < 3 or > 500) throw new DomainException("err.tenantReason");
+        var t = await db.Set<Tenant>().FirstOrDefaultAsync(x => x.Id == companyId) ?? throw new DomainException("err.notFound");
+        var plan = planId == null ? null : await db.Set<Plan>().FirstOrDefaultAsync(x => x.Id == planId && x.Active) ?? throw new DomainException("err.notFound");
+        var row = await db.Set<CompanySubscription>().FirstOrDefaultAsync(x => x.CompanyId == companyId);
+        if (plan == null) { if (row != null) db.Remove(row); }
+        else if (row == null) db.Add(new CompanySubscription { CompanyId = companyId, PlanId = plan.Id, Since = DateTime.UtcNow, AssignedBy = Who(actor) });
+        else { row.PlanId = plan.Id; row.Since = DateTime.UtcNow; row.AssignedBy = Who(actor); }
+        db.Add(new PlatformAuditLog { At = DateTime.UtcNow, Actor = Who(actor), Action = plan == null ? "PlanRemoved" : "PlanAssigned", CompanyId = companyId, TenantSlug = t.Slug, Reason = (plan == null ? "" : plan.Code + ": ") + reason });
+        await db.SaveChangesAsync();
+    }
+    /// <summary>Records active employees of every Active company for the month. Existing records are never changed, so running it twice is safe. Returns the number written.</summary>
+    public async Task<int> RecordUsageAsync(int year, int month)
+    {
+        Guard(); if (year is < 2000 or > 2100 || month is < 1 or > 12) throw new DomainException("err.required");
+        var tenants = await db.Set<Tenant>().AsNoTracking().Where(t => t.Status == "Active").ToListAsync();
+        var counts = (await db.Set<Employee>().IgnoreQueryFilters().AsNoTracking().Select(e => new { T = EF.Property<int>(e, "TenantId"), e.Status }).ToListAsync())
+            .Where(x => x.Status is EmployeeStatus.Active or EmployeeStatus.OnLeave).GroupBy(x => x.T).ToDictionary(g => g.Key, g => g.Count());
+        var have = (await db.Set<UsageRecord>().Where(u => u.Year == year && u.Month == month).Select(u => u.CompanyId).ToListAsync()).ToHashSet();
+        var n = 0;
+        foreach (var t in tenants.Where(t => !have.Contains(t.Id))) { db.Add(new UsageRecord { CompanyId = t.Id, Year = year, Month = month, ActiveEmployees = counts.GetValueOrDefault(t.Id), RecordedAt = DateTime.UtcNow }); n++; }
+        await db.SaveChangesAsync(); return n;
+    }
+    public async Task<List<UsageRecord>> UsageAsync(int take = 60) { Guard(); return await db.Set<UsageRecord>().AsNoTracking().OrderByDescending(u => u.Year).ThenByDescending(u => u.Month).ThenBy(u => u.CompanyId).Take(take).ToListAsync(); }
+    static string Who(string? a) => string.IsNullOrWhiteSpace(a) ? "unknown" : a.Trim();
+}

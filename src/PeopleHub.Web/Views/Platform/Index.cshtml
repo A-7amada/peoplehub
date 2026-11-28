@@ -27,3 +27,22 @@
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>@(ar ? "الوقت (UTC)" : "Time (UTC)")</th><th>@(ar ? "الموظف" : "Staff")</th><th>@(ar ? "الإجراء" : "Action")</th><th>@(ar ? "الشركة" : "Company")</th><th>@(ar ? "السبب" : "Reason")</th></tr></thead><tbody>
 @foreach (var a in (List<PlatformAuditLog>)ViewBag.Audit) { <tr><td dir="ltr">@a.At.ToString("yyyy-MM-dd HH:mm")</td><td dir="ltr">@a.Actor</td><td>@a.Action</td><td dir="ltr"><code>@a.TenantSlug</code></td><td>@a.Reason</td></tr> }
 </tbody></table></div></div>
+@{ var plans = (List<Plan>)ViewBag.Plans; var assign = (Dictionary<int, Plan>)ViewBag.Assign; var usage = (List<UsageRecord>)ViewBag.Usage; }
+<div class="card" style="margin-top:22px;padding:20px"><h2 style="font-size:1.15rem">@(ar ? "الخطط والاشتراكات" : "Plans and subscriptions")</h2>
+<p class="faint small">@(ar ? "الأسعار هنا أرقام مؤقتة يحددها المالك ولا يصدر منها أي فواتير أو تحصيل. حد الموظفين النشطين 0 يعني غير محدود. شركة بلا خطة غير محدودة. الحد يمنع إضافة موظف جديد فقط. توضيحي." : "Prices are placeholder numbers for the owner. Nothing is invoiced or collected from them. A limit of 0 active employees means unlimited. A company without a plan is unlimited. The limit only blocks adding a new employee. Illustrative.")</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@(ar ? "الرمز" : "Code")</th><th>@(ar ? "الاسم" : "Name")</th><th>@(ar ? "حد الموظفين" : "Max active employees")</th><th>@(ar ? "السعر المؤقت" : "Placeholder price")</th></tr></thead><tbody>
+@foreach (var p in plans) { <tr><td><code>@p.Code</code></td><td>@p.Name</td><td>@(p.MaxActiveEmployees == 0 ? (ar ? "غير محدود" : "Unlimited") : p.MaxActiveEmployees.ToString())</td><td>@p.MonthlyPrice.ToString("0.00")</td></tr> }
+@if (plans.Count == 0) { <tr><td colspan="4">@(ar ? "لا توجد خطط." : "No plans.")</td></tr> }
+</tbody></table></div>
+<form method="post" action="/Platform/AddPlan" asp-antiforgery="true" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+ <input class="input" name="code" required maxlength="20" placeholder="@(ar ? "الرمز" : "CODE")" dir="ltr"><input class="input" name="name" required maxlength="80" placeholder="@(ar ? "الاسم" : "Name")"><input class="input" type="number" name="maxActiveEmployees" min="0" value="0" style="width:120px"><input class="input" type="number" step="0.01" min="0" name="monthlyPrice" value="0" style="width:120px"><button class="btn btn-primary">@(ar ? "إضافة خطة" : "Add plan")</button></form>
+<h3 style="margin-top:18px">@(ar ? "خطة كل شركة" : "Plan per company")</h3>
+<div class="tbl-wrap"><table class="tbl"><tbody>
+@foreach (var t in Model) { <tr><td>@t.Name</td><td>@(assign.TryGetValue(t.Id, out var ap) ? ap.Code : (ar ? "بلا خطة" : "No plan"))</td><td><form method="post" action="/Platform/AssignPlan" asp-antiforgery="true" style="display:flex;gap:6px"><input type="hidden" name="companyId" value="@t.Id"><select class="input" name="planId"><option value="">@(ar ? "بلا خطة" : "No plan")</option>@foreach (var p in plans.Where(x => x.Active)) { <option value="@p.Id">@p.Code</option> }</select><input class="input" name="reason" required minlength="3" maxlength="500" placeholder="@(ar ? "السبب" : "Reason")"><button class="btn btn-sm">@(ar ? "تعيين" : "Set")</button></form></td></tr> }
+</tbody></table></div>
+<h3 style="margin-top:18px">@(ar ? "سجل الاستخدام الشهري" : "Monthly usage record")</h3>
+<form method="post" action="/Platform/RecordUsage" asp-antiforgery="true" style="display:flex;gap:8px;margin-bottom:8px"><input class="input" type="number" name="year" value="@DateTime.UtcNow.Year" style="width:100px"><input class="input" type="number" name="month" min="1" max="12" value="@DateTime.UtcNow.Month" style="width:80px"><button class="btn btn-sm">@(ar ? "تسجيل الشهر" : "Record month")</button></form>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@(ar ? "الشهر" : "Month")</th><th>@(ar ? "الشركة" : "Company")</th><th>@(ar ? "الموظفون النشطون" : "Active employees")</th></tr></thead><tbody>
+@foreach (var u in usage) { <tr><td dir="ltr">@u.Year-@u.Month.ToString("00")</td><td>#@u.CompanyId</td><td>@u.ActiveEmployees</td></tr> }
+@if (usage.Count == 0) { <tr><td colspan="3">@(ar ? "لا توجد سجلات." : "No records yet.")</td></tr> }
+</tbody></table></div></div>

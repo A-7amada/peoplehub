@@ -56,6 +56,7 @@ builder.Services.AddScoped<OperationsProjection>();
 builder.Services.AddScoped<PeopleHub.Application.Common.Tenancy.ITenantOverride>(sp => sp.GetRequiredService<HttpTenantContext>());
 builder.Services.AddScoped<PeopleHub.Application.Common.Tenancy.ITenantProvisioner, PeopleHub.Infrastructure.Persistence.TenantProvisioner>();
 builder.Services.AddScoped<PeopleHub.Infrastructure.Persistence.TenantAdminService>();
+builder.Services.AddScoped<PeopleHub.Infrastructure.Persistence.SubscriptionAdminService>();
 builder.Services.AddScoped<PeopleHub.Infrastructure.Persistence.PlatformAuthService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<OrgService>();

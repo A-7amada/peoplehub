@@ -8,7 +8,7 @@ public record EmployeeFilter(string? Search, int? DepartmentId, int? BranchId, E
 public record EmployeeProfile(Employee Employee, string? ManagerName, string? ManagerNameAr, List<Contract> Contracts,
     List<StatusHistory> StatusHistory, List<CareerEvent> Events, List<EmployeeSalaryComponent> Components, bool CanSeeSalary, Shift? Shift,bool CanSeeIdentity=false,bool CanSeeBank=false);
 
-public class EmployeeService(IRepository repo, AccessScope scope, ICurrentUser me, AuditService audit, AppClock clock)
+public class EmployeeService(IRepository repo, AccessScope scope, ICurrentUser me, AuditService audit, AppClock clock, PeopleHub.Application.Common.Tenancy.ITenantContext? tenant = null)
 {
     public async Task<List<Employee>> SearchAsync(EmployeeFilter f)
     {
@@ -97,6 +97,7 @@ public class EmployeeService(IRepository repo, AccessScope scope, ICurrentUser m
     private async Task SaveCoreAsync(Employee model, string? reason)
     {
         RequireHr();
+        if (model.Id == 0) await PeopleHub.Application.Modules.Platform.Entitlements.EnsureCanAddEmployeeAsync(repo, tenant);
         model.FullNameAr ??= ""; model.NationalId ??= ""; model.MaritalStatus ??= ""; model.Nationality ??= "Egyptian";
         model.Address ??= ""; model.Phone ??= ""; model.BankName ??= ""; model.Iban ??= ""; model.InsuranceNumber ??= "";
         if (!me.Can(Perm.EmpPay))

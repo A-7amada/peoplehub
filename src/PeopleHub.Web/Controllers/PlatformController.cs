@@ -12,7 +12,7 @@ namespace PeopleHub.Web.Controllers;
 
 /// <summary>Platform staff area (ADR-0023 stage 3): sign in, then list, create, suspend, reactivate and archive customer companies.
 /// Customer pages never accept a platform session (the cookie check in Program.cs), and this area shows no customer data.</summary>
-public class PlatformController(Loc loc, PlatformAuthService auth, TenantAdminService tenants, AppClock clock) : Controller
+public class PlatformController(Loc loc, PlatformAuthService auth, TenantAdminService tenants, SubscriptionAdminService subs, AppClock clock) : Controller
 {
     bool IsStaff => User.FindFirst("platform")?.Value == "1";
 
@@ -89,6 +89,7 @@ public class PlatformController(Loc loc, PlatformAuthService auth, TenantAdminSe
     {
         if (!IsStaff) return Forbid();
         ViewBag.Audit = await tenants.AuditAsync();
+        ViewBag.Plans = await subs.PlansAsync(); ViewBag.Assign = await subs.AssignmentsAsync(); ViewBag.Usage = await subs.UsageAsync();
         return View(await tenants.ListAsync());
     }
 
@@ -114,4 +115,14 @@ public class PlatformController(Loc loc, PlatformAuthService auth, TenantAdminSe
         catch (DomainException e) { TempData["err"] = loc[e.Message]; }
         return RedirectToAction(nameof(Index));
     }
+
+    async Task<IActionResult> Sub(Func<Task> act)
+    {
+        if (!IsStaff) return Forbid();
+        try { await act(); TempData["ok"] = loc["msg.saved"]; } catch (DomainException e) { TempData["err"] = loc[e.Message]; }
+        return RedirectToAction(nameof(Index));
+    }
+    [Authorize, HttpPost] public Task<IActionResult> AddPlan(string code, string name, int maxActiveEmployees, decimal monthlyPrice) => Sub(() => subs.AddPlanAsync(code, name, maxActiveEmployees, monthlyPrice, User.Identity?.Name ?? ""));
+    [Authorize, HttpPost] public Task<IActionResult> AssignPlan(int companyId, int? planId, string reason) => Sub(() => subs.AssignAsync(companyId, planId, User.Identity?.Name ?? "", reason));
+    [Authorize, HttpPost] public Task<IActionResult> RecordUsage(int year, int month) => Sub(async () => { await subs.RecordUsageAsync(year, month); });
 }
