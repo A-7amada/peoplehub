@@ -45,4 +45,11 @@
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>@(ar ? "الشهر" : "Month")</th><th>@(ar ? "الشركة" : "Company")</th><th>@(ar ? "الموظفون النشطون" : "Active employees")</th></tr></thead><tbody>
 @foreach (var u in usage) { <tr><td dir="ltr">@u.Year-@u.Month.ToString("00")</td><td>#@u.CompanyId</td><td>@u.ActiveEmployees</td></tr> }
 @if (usage.Count == 0) { <tr><td colspan="3">@(ar ? "لا توجد سجلات." : "No records yet.")</td></tr> }
+</tbody></table></div>
+<h3 style="margin-top:18px">@(ar ? "تحويلات بنكية مستلمة (سجل يدوي)" : "Bank transfers received (manual record)")</h3>
+<p class="faint small">@(ar ? "ملاحظة للفريق فقط، وليست فاتورة ولا معالجة دفع، ولا تغير الخطة أو الوصول." : "A note for the team only. Not an invoice, not payment processing, and it does not change a plan or access.")</p>
+<form method="post" action="/Platform/RecordTransfer" asp-antiforgery="true" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><select class="input" name="companyId">@foreach (var t in Model) { <option value="@t.Id">@t.Name</option> }</select><input class="input" type="number" step="0.01" min="0.01" name="amount" required style="width:130px" placeholder="EGP"><input class="input" name="reference" required maxlength="100" placeholder="@(ar ? "المرجع" : "Reference")"><input class="input" type="date" name="receivedOn" required><button class="btn btn-sm">@(ar ? "تسجيل" : "Record")</button></form>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@(ar ? "التاريخ" : "Received")</th><th>@(ar ? "الشركة" : "Company")</th><th>@(ar ? "المبلغ" : "Amount")</th><th>@(ar ? "المرجع" : "Reference")</th></tr></thead><tbody>
+@foreach (var x in (List<BankTransferRecord>)ViewBag.Transfers) { <tr><td dir="ltr">@x.ReceivedOn.ToString("yyyy-MM-dd")</td><td>#@x.CompanyId</td><td dir="ltr">@x.Amount.ToString("N2") @x.Currency</td><td>@x.Reference</td></tr> }
+@if (((List<BankTransferRecord>)ViewBag.Transfers).Count == 0) { <tr><td colspan="4">@(ar ? "لا توجد سجلات." : "No records yet.")</td></tr> }
 </tbody></table></div></div>

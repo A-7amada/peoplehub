@@ -50,5 +50,16 @@ public sealed class SubscriptionAdminService(AppDbContext db, ITenantContext ten
         await db.SaveChangesAsync(); return n;
     }
     public async Task<List<UsageRecord>> UsageAsync(int take = 60) { Guard(); return await db.Set<UsageRecord>().AsNoTracking().OrderByDescending(u => u.Year).ThenByDescending(u => u.Month).ThenBy(u => u.CompanyId).Take(take).ToListAsync(); }
+    /// <summary>US-SUB-006 free part. Records that a bank transfer was received from a company. Not an invoice, no payment provider, no effect on plans or access.</summary>
+    public async Task RecordTransferAsync(int companyId, decimal amount, string reference, DateTime receivedOn, string actor)
+    {
+        Guard(); reference = (reference ?? "").Trim();
+        if (amount is <= 0 or > 100000000 || decimal.Round(amount, 2) != amount || reference.Length is 0 or > 100 || receivedOn.Year is < 2000 or > 2100) throw new DomainException("err.required");
+        var t = await db.Set<Tenant>().FirstOrDefaultAsync(x => x.Id == companyId) ?? throw new DomainException("err.notFound");
+        db.Add(new BankTransferRecord { CompanyId = companyId, Amount = amount, Reference = reference, ReceivedOn = receivedOn.Date, RecordedBy = Who(actor), RecordedAt = DateTime.UtcNow });
+        db.Add(new PlatformAuditLog { At = DateTime.UtcNow, Actor = Who(actor), Action = "TransferRecorded", CompanyId = companyId, TenantSlug = t.Slug, Reason = $"{amount} EGP received {receivedOn:yyyy-MM-dd}, ref {reference}" });
+        await db.SaveChangesAsync();
+    }
+    public async Task<List<BankTransferRecord>> TransfersAsync(int take = 60) { Guard(); return await db.Set<BankTransferRecord>().AsNoTracking().OrderByDescending(x => x.ReceivedOn).ThenByDescending(x => x.Id).Take(take).ToListAsync(); }
     static string Who(string? a) => string.IsNullOrWhiteSpace(a) ? "unknown" : a.Trim();
 }

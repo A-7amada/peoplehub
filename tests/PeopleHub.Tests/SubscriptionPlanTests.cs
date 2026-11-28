@@ -71,4 +71,18 @@ public class SubscriptionPlanTests
         await Assert.ThrowsAsync<DomainException>(() => r.Subs().RecordUsageAsync(2031, 13));
         await Assert.ThrowsAsync<DomainException>(() => r.Subs(false).RecordUsageAsync(2031, 5));
     }
+
+    [Fact] public async Task TransferRecordIsValidatedAuditedAndPlatformOnly()
+    {
+        await using var r = await new Rig().Init(); var co = await r.Company("gamma");
+        await r.Subs().RecordTransferAsync(co, 1500.50m, "TRX-1", new DateTime(2031, 5, 3, 14, 0, 0), "staff");
+        var row = (await r.Subs().TransfersAsync()).Single(); Assert.Equal(1500.50m, row.Amount); Assert.Equal(new DateTime(2031, 5, 3), row.ReceivedOn);
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs().RecordTransferAsync(co, 0, "x", new DateTime(2031, 5, 3), "staff"));
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs().RecordTransferAsync(co, 10.123m, "x", new DateTime(2031, 5, 3), "staff"));
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs().RecordTransferAsync(co, 10, "", new DateTime(2031, 5, 3), "staff"));
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs().RecordTransferAsync(9999, 10, "x", new DateTime(2031, 5, 3), "staff"));
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs(false).RecordTransferAsync(co, 10, "x", new DateTime(2031, 5, 3), "staff"));
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs(false).TransfersAsync());
+        Assert.Single(await r.Db.Set<PlatformAuditLog>().Where(a => a.Action == "TransferRecorded").ToListAsync());
+    }
 }

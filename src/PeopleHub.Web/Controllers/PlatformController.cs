@@ -89,7 +89,7 @@ public class PlatformController(Loc loc, PlatformAuthService auth, TenantAdminSe
     {
         if (!IsStaff) return Forbid();
         ViewBag.Audit = await tenants.AuditAsync();
-        ViewBag.Plans = await subs.PlansAsync(); ViewBag.Assign = await subs.AssignmentsAsync(); ViewBag.Usage = await subs.UsageAsync();
+        ViewBag.Plans = await subs.PlansAsync(); ViewBag.Assign = await subs.AssignmentsAsync(); ViewBag.Usage = await subs.UsageAsync(); ViewBag.Transfers = await subs.TransfersAsync();
         return View(await tenants.ListAsync());
     }
 
@@ -124,5 +124,6 @@ public class PlatformController(Loc loc, PlatformAuthService auth, TenantAdminSe
     }
     [Authorize, HttpPost] public Task<IActionResult> AddPlan(string code, string name, int maxActiveEmployees, decimal monthlyPrice) => Sub(() => subs.AddPlanAsync(code, name, maxActiveEmployees, monthlyPrice, User.Identity?.Name ?? ""));
     [Authorize, HttpPost] public Task<IActionResult> AssignPlan(int companyId, int? planId, string reason) => Sub(() => subs.AssignAsync(companyId, planId, User.Identity?.Name ?? "", reason));
+    [Authorize, HttpPost] public Task<IActionResult> RecordTransfer(int companyId, decimal amount, string reference, DateTime receivedOn) => Sub(() => subs.RecordTransferAsync(companyId, amount, reference, receivedOn, User.Identity?.Name ?? ""));
     [Authorize, HttpPost] public Task<IActionResult> RecordUsage(int year, int month) => Sub(async () => { await subs.RecordUsageAsync(year, month); });
 }

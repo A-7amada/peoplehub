@@ -28,3 +28,15 @@ public class UsageRecord
     public int ActiveEmployees { get; set; }
     public DateTime RecordedAt { get; set; }
 }
+/// <summary>US-SUB-006 free part: a manual record that a bank transfer from a company was received. It is a note for the platform team, not an invoice and not proof of payment processing. Written once, never edited.</summary>
+public class BankTransferRecord
+{
+    public int Id { get; set; }
+    public int CompanyId { get; set; }
+    public decimal Amount { get; set; }
+    public string Currency { get; set; } = "EGP";
+    public string Reference { get; set; } = "";
+    public DateTime ReceivedOn { get; set; }
+    public string RecordedBy { get; set; } = "";
+    public DateTime RecordedAt { get; set; }
+}

@@ -14,7 +14,7 @@ public class AppDbContext : DbContext, IRepository
     public AppDbContext(DbContextOptions options, ITenantContext? tenant = null, IDomainEventDispatcher? events = null) : base(options) { this.tenant = tenant; this.events = events; }
     /// <summary>Read by the global query filter on every query (Ambient Context, ADR-0003). No context means the default tenant.</summary>
     protected int CurrentTenantId => tenant?.TenantId ?? TenantIds.Default;
-    static readonly string[] NotTenantOwned = [nameof(Tenant), nameof(ScheduledJobState), nameof(PlatformUser), nameof(PlatformAuditLog), nameof(Plan), nameof(CompanySubscription), nameof(UsageRecord)];
+    static readonly string[] NotTenantOwned = [nameof(Tenant), nameof(ScheduledJobState), nameof(PlatformUser), nameof(PlatformAuditLog), nameof(Plan), nameof(CompanySubscription), nameof(UsageRecord), nameof(BankTransferRecord)];
     void ApplyTenantFilter<T>(ModelBuilder b) where T : class =>
         b.Entity<T>().HasQueryFilter(e => EF.Property<int>(e, "TenantId") == CurrentTenantId);
 
@@ -197,6 +197,7 @@ public class AppDbContext : DbContext, IRepository
         b.Entity<PlatformAuditLog>().HasIndex(x => x.At);
         b.Entity<Plan>().HasIndex(x => x.Code).IsUnique(); b.Entity<Plan>().Property(x => x.MonthlyPrice).HasPrecision(18, 2);
         b.Entity<CompanySubscription>().HasIndex(x => x.CompanyId).IsUnique();
+        b.Entity<BankTransferRecord>().Property(x => x.Amount).HasPrecision(18, 2); b.Entity<BankTransferRecord>().HasIndex(x => new { x.CompanyId, x.ReceivedOn });
         b.Entity<UsageRecord>().HasIndex(x => new { x.CompanyId, x.Year, x.Month }).IsUnique();
         // Leave quantities keep four decimals so an hourly request (hours / hours-per-day) is stored exactly (ADR-0022 unit 3b).
         b.Entity<LeaveBalance>().Property(x => x.Entitled).HasPrecision(18, 4); b.Entity<LeaveBalance>().Property(x => x.CarriedOver).HasPrecision(18, 4); b.Entity<LeaveBalance>().Property(x => x.Used).HasPrecision(18, 4);
