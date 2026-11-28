@@ -64,10 +64,10 @@ Reason codes: FREE = free and decision-free (or already approved), can be built 
 | US-SUB-004 | Usage metering | Partial | Monthly active-employee record per company, written once, never changed; recorded on demand from /Platform | FREE next: record it automatically each month with the internal scheduler; other usage meters. |
 | US-SUB-005 | Invoicing | Not done | None | SPECIALIST: tax lines and legal invoice format; OWNER: numbering. |
 | US-SUB-006 | Payment collection | Partial | Manual bank-transfer record on /Platform (amount, reference, date; audited) | PAID/OWNER: a payment provider, invoices, matching and reminders. |
-| US-SUB-007 | Plan change | Not done | None | OWNER: proration rule. |
+| US-SUB-007 | Plan change | Partial | Audited plan assignment/change with reason on /Platform | OWNER: proration rule and effective-date rules; no money computed. |
 | US-SUB-008 | Platform admin console | Partial | Tenant lifecycle and /Platform console (stage 3) | Partial base: /Platform manages companies; plans, discounts, overrides need stage 6. FREE after decisions. |
 | US-SUB-009 | Suspension and exit | Not done | None | OWNER: export window and deletion policy (SEC-007). |
-| US-SUB-010 | Billing isolation | Not done | None | FREE with stage 6; tenant isolation tests exist for existing data. |
+| US-SUB-010 | Billing isolation | Partial | Billing tables are platform-only (not tenant-owned), guarded by platform staff; model checks in TenantAudit and TenantIsolation tests | FREE: Postgres RLS verification (stage 5, needs the Neon branch run); no company-facing billing view exists. |
 
 ## Finish order for the free items (small pushed units)
 1. US-PH1-001 lifecycle audit with reason: built 2026-11-28 (story stays Partial until the retention default is recorded). Next: ADR-0023 stages 4 and 5.
