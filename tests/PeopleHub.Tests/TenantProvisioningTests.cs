@@ -36,12 +36,14 @@ public class TenantProvisioningTests
         Assert.Equal(before, await r.Db.Set<Role>().CountAsync());
         Assert.Equal(4, await r.Db.Set<LeaveType>().CountAsync());
         Assert.True(await r.Db.Set<WorkflowDefinition>().AnyAsync());
+        Assert.Single(await r.Db.Set<Shift>().ToListAsync()); Assert.Empty(await r.Db.Set<Holiday>().ToListAsync());
         var admin = await r.Db.Set<AppUser>().SingleAsync();
         Assert.Equal("boss@acme.test", admin.Email); Assert.Contains("SystemAdmin", admin.RoleList); Assert.Null(admin.EmployeeId);
         Assert.Empty(await r.Db.Set<Employee>().ToListAsync());
         r.Ctx.Override = null;
         Assert.Empty(await r.Db.Set<AppUser>().ToListAsync());
         Assert.Empty(await r.Db.Set<LeaveType>().ToListAsync());
+        Assert.DoesNotContain(await r.Db.Set<Shift>().ToListAsync(), x => x.Name.StartsWith("Standard shift"));
     }
 
     [Theory] [InlineData("X", "a", "a@b.co", "Passw0rdX")] [InlineData("X", "Bad Slug", "a@b.co", "Passw0rdX")] [InlineData("X", "platform", "a@b.co", "Passw0rdX")]

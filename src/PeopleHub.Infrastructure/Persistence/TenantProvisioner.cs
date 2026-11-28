@@ -23,6 +23,8 @@ public sealed class TenantProvisioner(AppDbContext db, ITenantOverride tenantSwi
                 new LeaveType { Code = "SICK", Name = "Sick leave", NameAr = "إجازة مرضية", DefaultDays = 15, RequiresDocument = true, AllowBackdated = true },
                 new LeaveType { Code = "CAS", Name = "Casual leave", NameAr = "إجازة عارضة", DefaultDays = 6, AllowBackdated = true },
                 new LeaveType { Code = "UNP", Name = "Unpaid leave", NameAr = "إجازة بدون أجر", DefaultDays = 0, IsPaid = false, DeductsBalance = false });
+            // US-PH1-003 new-tenant default: one standard day shift so attendance works on day one. Holidays are not seeded: they differ by country and year, the tenant adds its own. Illustrative.
+            db.Add(new Shift { Name = "Standard shift 09:00-17:00", NameAr = "الوردية القياسية 9-5", Start = new(9, 0, 0), End = new(17, 0, 0), GraceMinutes = 0, MaxLateMinutes = 120 });
             db.Add(new AppUser { Email = adminEmail, RoleList = $"{Roles.SystemAdmin},{Roles.HRManager}", PasswordHash = PasswordHasher.Hash(adminPassword), IsActive = true });
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
