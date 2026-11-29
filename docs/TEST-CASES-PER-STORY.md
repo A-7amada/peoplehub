@@ -2,7 +2,7 @@
 
 Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md` and the test inventory of the full gate run (137 classes, 843 tests, 842 passed, 1 skipped Postgres test that runs in CI).
 
-**Honest scope.** Mapping is at story level: each story lists the test classes that cover it. Criterion-by-criterion mapping is NOT done; every criterion is listed so a reviewer can see what each class must prove. A test class named here was verified to exist in the run. For the 49 stories not touched in this round, classes are taken from the audit evidence column and checked against the inventory; a story with no class is flagged GAP. Strict status follows Ahmed's definition of done (implemented, tested with test cases written, and live on production). Nothing here is Done until it is deployed and verified.
+**Honest scope (mapping round 2 done 2026-11-29).** Mapping is at story level: each story lists the test classes that cover it. Criterion-by-criterion mapping is NOT done; every criterion is listed so a reviewer can see what each class must prove. A test class named here was verified to exist in the run. Classes come from the audit evidence column plus a second pass by class name and a keyword check in the test source. A story flagged GAP has no test class that covers it (a note says whether it is not built, process-only, or untested). Live check on 2026-11-29 (signed in as the demo HR admin, read-only): /CompanyPlan, /LeaveBalances, /ProfileChanges, /Skills, /Admin/WorkflowSimulate, /Admin/Settings (time zone and currency), /SalaryStructures and the new report keys render with data on production, and the leave policy impact preview runs without saving. Not yet exercised live: write flows (submit a profile change, apply recalculation, link a course), the employee-side mobile view of ProfileChanges beyond a 390px overflow check, and the SUB-004 monthly scheduler capture. Strict status follows Ahmed's definition of done (implemented, tested with test cases written, and live on production). Nothing here is Done until it is deployed and verified.
 
 ## US-PH1-001 Tenant lifecycle
 
@@ -77,8 +77,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH1-007 Payroll financial precision
 
 - Strict status: Done
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
-- Named but not found in inventory (likely a Postgres or other-suite entry): PostgresDecimalTests
+- Test classes: `PostgresDecimalTests` (1)
 - Criteria to prove:
   - Monetary values and intermediate financial calculations use `decimal` or an equivalent exact decimal representation.
   - Rounding rules are explicit, versioned, and applied consistently.
@@ -90,8 +89,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH1-008 Versioned payroll policies and calculation traceability
 
 - Strict status: Partial
-- Test classes: `PayrollPackResolutionTests` (8), `PayrollTests` (8)
-- Named but not found in inventory (likely a Postgres or other-suite entry): CountryPackTests
+- Test classes: `CountryPackTests` (3), `PayrollPackResolutionTests` (8), `PayrollTests` (8)
 - Criteria to prove:
   - Each payroll calculation references a specific policy/version set.
   - Effective-dated rules are selected based on the applicable payroll period and employee context.
@@ -140,6 +138,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Partial
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: No xUnit test by design: daily encrypted backup and weekly restore drill run as repository workflows.
 - Criteria to prove:
   - Database and file-storage backup schedules are documented and automated.
   - Backups are encrypted and stored outside the primary failure domain.
@@ -152,6 +151,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Partial
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: No xUnit test: CI pipeline and manual deploy are process, not code under test.
 - Criteria to prove:
   - CI/CD includes build, automated tests, security checks, and migration validation.
   - Database migrations have reviewed deployment scripts and rollback/forward-recovery guidance.
@@ -218,7 +218,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH2-006 Mobile attendance capture
 
 - Strict status: Not done
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `AttendanceEvidenceTests` (15), `AttendanceSubmissionTests` (6)
 - Criteria to prove:
   - Capture methods can include GPS/geofence and QR, subject to tenant policy and device capability.
   - The system records the minimum evidence required for the configured method.
@@ -241,7 +241,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH2-008 Overtime management
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `OvertimeRulesTests` (3)
 - Criteria to prove:
   - Overtime rules are configurable by tenant and applicable employee group.
   - Overtime can require pre-approval, post-approval, or both according to policy.
@@ -252,7 +252,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH2-009 Payroll proration
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `PayrollJoiningProrationTests` (8)
 - Criteria to prove:
   - Proration supports joining, termination, unpaid leave, and approved salary changes.
   - The divisor and calendar-day/working-day basis are explicit per policy.
@@ -285,8 +285,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH2-012 Egypt payroll localization package
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
-- Named but not found in inventory (likely a Postgres or other-suite entry): CountryPackTests
+- Test classes: `PayrollPackResolutionTests` (8), `CountryPackTests` (3)
 - Criteria to prove:
   - Tax and social insurance rules are effective-dated and versioned.
   - Employee and employer contributions are represented separately.
@@ -344,6 +343,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Partial
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: No automated test for responsive layout beyond the 246 render checks and the 390px overflow script (script, not in the xUnit suite).
 - Criteria to prove:
   - The approved delivery approach is documented as native app, cross-platform app, or responsive web/PWA.
   - Authentication, session revocation, and device security follow Phase 1 controls.
@@ -400,6 +400,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Not done
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: Not built (OIDC provider is a spend item).
 - Criteria to prove:
   - Supported protocols and providers are documented, such as OpenID Connect and SAML where required.
   - Tenant-to-identity-provider mapping is explicit.
@@ -421,7 +422,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH3-005 Banking and payment integration
 
 - Strict status: Not done
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `BankReconciliationTests` (4)
 - Criteria to prove:
   - Supported banks, formats, and payment methods are explicitly listed.
   - Payment files and responses are access-controlled and audited.
@@ -433,7 +434,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH3-006 Communication and device integrations
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `MailDeliveryStatusTests` (6), `IntegrationOutboxTests` (11), `IntegrationRegistryTests` (3)
 - Criteria to prove:
   - Provider configuration is tenant-aware where required.
   - Provider failures are visible and retry-safe.
@@ -476,7 +477,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH3-010 Executive HR analytics
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `HeadcountReportTests` (2), `ApprovalStatsReportTests` (2)
 - Criteria to prove:
   - Dashboards include approved metrics such as headcount, movement, absence, overtime, turnover, payroll cost, and recruitment pipeline.
   - Metric definitions, filters, and calculation periods are documented.
@@ -487,7 +488,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH3-011 Workforce cost and headcount planning
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `HeadcountPlanTests` (2)
 - Criteria to prove:
   - Authorized users can create draft planning scenarios without changing actual employee or payroll records.
   - Scenarios support headcount, role, department, cost centre, compensation assumptions, and effective periods.
@@ -510,6 +511,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Not done
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: Not built.
 - Criteria to prove:
   - Critical roles and succession plans can be defined by authorized users.
   - Potential successors and readiness indicators are access-restricted.
@@ -521,6 +523,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Not done
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: Not built.
 - Criteria to prove:
   - Responses are grounded in tenant-authorized source documents.
   - The system provides source references for generated answers.
@@ -545,6 +548,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Not done
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: Not built.
 - Criteria to prove:
   - Forecasts show the data period, assumptions, and uncertainty range where applicable.
   - Forecasts are not presented as certainty.
@@ -556,6 +560,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Not done
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: Not built.
 - Criteria to prove:
   - Each AI use case has an owner, purpose, risk classification, approved data sources, and retention policy.
   - AI access respects tenant, role, and record-level authorization.
@@ -568,8 +573,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH3-018 Country policy packages
 
 - Strict status: Partial
-- Test classes: `PayrollPackResolutionTests` (8)
-- Named but not found in inventory (likely a Postgres or other-suite entry): CountryPackTests
+- Test classes: `CountryPackTests` (3), `PayrollPackResolutionTests` (8)
 - Criteria to prove:
   - Each country package defines currency, calendars, statutory rules, required employee data, payroll outputs, and effective dates.
   - Shared payroll engine behavior is separated from jurisdiction-specific policy.
@@ -580,21 +584,21 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-SUB-001 Plan catalogue
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `SubscriptionPlanTests` (4)
 - Criteria to prove:
   - Plans have price, period, currency, entitlements. Versioned; existing subscribers keep their plan version.
 
 ## US-SUB-002 Entitlement enforcement
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `SubscriptionPlanTests` (4)
 - Criteria to prove:
   - Module and employee-cap limits enforced per tenant. Over-limit gives a clear message, not data loss.
 
 ## US-SUB-003 Subscription lifecycle
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `TenantProvisioningTests` (16)
 - Criteria to prove:
   - Trial, active, past due, suspended, cancelled, reactivated. Each transition audited with actor and reason.
 
@@ -609,6 +613,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Not done
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: Not built.
 - Criteria to prove:
   - Sequential numbers, country tax lines, PDF output, credit notes for corrections. Issued invoices are never edited.
 
@@ -616,20 +621,21 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Partial
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: Manual bank-transfer record exists on /Platform; no dedicated test class found.
 - Criteria to prove:
   - At least one pluggable provider interface and a manual bank-transfer reconciliation flow. Idempotent webhooks.
 
 ## US-SUB-007 Plan change
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `SubscriptionPlanTests` (4)
 - Criteria to prove:
   - Upgrade and downgrade with a documented proration rule and a preview before confirming.
 
 ## US-SUB-008 Platform admin console
 
 - Strict status: Partial
-- Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Test classes: `PlatformTests` (9), `PlatformAuthTests` (3)
 - Criteria to prove:
   - Manage tenants, plans, discounts, overrides. All actions audited; platform role separate from tenant roles.
 
@@ -637,6 +643,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 - Strict status: Not done
 - Test classes: GAP, no class named in the audit evidence (not a claim that none exists; mapping still to do)
+- Note: Not built.
 - Criteria to prove:
   - Read-only export window after suspension or cancellation; deletion follows retention policy only.
 
@@ -649,4 +656,4 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 ## Gaps
 
-Stories whose audit evidence names no automated test class (mapping to do, or genuinely untested; the Postgres decimal test for PH1-007 is the skipped local test): US-PH1-007, US-PH1-012, US-PH1-013, US-PH2-006, US-PH2-008, US-PH2-009, US-PH2-012, US-PH2-017, US-PH3-003, US-PH3-005, US-PH3-006, US-PH3-010, US-PH3-011, US-PH3-013, US-PH3-014, US-PH3-016, US-PH3-017, US-SUB-001, US-SUB-002, US-SUB-003, US-SUB-005, US-SUB-006, US-SUB-007, US-SUB-008, US-SUB-009
+Stories whose audit evidence names no automated test class (mapping to do, or genuinely untested; the Postgres decimal test for PH1-007 is the skipped local test): US-PH1-012, US-PH1-013, US-PH2-017, US-PH3-003, US-PH3-013, US-PH3-014, US-PH3-016, US-PH3-017, US-SUB-005, US-SUB-006, US-SUB-009

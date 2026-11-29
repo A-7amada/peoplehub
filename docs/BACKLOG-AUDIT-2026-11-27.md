@@ -160,3 +160,6 @@ Defaults chosen (all configurable, illustrative, not legally validated, owner ma
 - PH3-009: SLA target is the existing per-kind setting Workflow.EscalationHours.<kind>; none set shows "not set" with no percentage. Validation flags unknown role, no active holder, unreachable step, empty definition.
 - PH3-012: completed training enrolments become confirmed Training skills; levels never lowered; Assessment rows never replaced.
 - PH2-019 stays Partial: new reports (movements, attendance exceptions, overtime, pipeline); async large exports and scheduled report delivery not built (live email off, free host sleeps).
+
+### 2026-11-29 live verification and test mapping (docs-only)
+Deployed commit 0ec1083 (CI green on that SHA). Read-only signed-in check on production as the demo HR admin: the new pages and report keys render with real data (migrations applied), the leave policy impact preview runs and saves nothing, /CompanyPlan shows only the company's own plan and monthly usage (employee role gets Access denied there). Not yet exercised live: write flows, SUB-004 scheduler capture on a live month boundary. Stories stay "code complete, pending live verification" until those are done. TEST-CASES-PER-STORY.md now maps 49 of 60 stories to test classes; 11 are flagged (not built, process-only, or no dedicated class).
