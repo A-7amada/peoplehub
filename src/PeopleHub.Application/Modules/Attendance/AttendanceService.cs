@@ -203,6 +203,7 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
         var ots = (await repo.ToListAsync(repo.Query<OvertimeRequest>().Where(o => o.Status == RequestStatus.Approved && o.Date >= first && o.Date <= last && ids.Contains(o.EmployeeId)))).ToLookup(o => o.EmployeeId);
 
         var result = new Dictionary<int, AttendanceSummary>();
+        var otModes = new Dictionary<EmploymentType, OvertimeMode>();
         foreach (var e in employees)
         {
             var byDate = recs[e.Id].ToDictionary(r => r.Date.Date);
@@ -218,8 +219,11 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
                 else if (r is { IsExcused: true }) excused++;
                 else if (d < today) absent++;
             }
-            var otHours = ots[e.Id].Sum(o => o.Hours);
-            var otWeighted = ots[e.Id].Sum(o => o.Hours * o.Multiplier);
+            if (!otModes.TryGetValue(e.EmploymentType, out var otMode)) otModes[e.EmploymentType] = otMode = (await OvertimeRulesAsync(e.EmploymentType)).Mode;
+            // Mode Both: pay at most the overtime the attendance record shows (evidence), never more than approved.
+            decimal Paid(OvertimeRequest o) => otMode != OvertimeMode.Both ? o.Hours : Math.Min(o.Hours, byDate.TryGetValue(o.Date.Date, out var rr) ? Math.Round(rr.OvertimeMinutes / 60m, 2) : 0m);
+            var otHours = ots[e.Id].Sum(Paid);
+            var otWeighted = ots[e.Id].Sum(o => Paid(o) * o.Multiplier);
             result[e.Id] = new AttendanceSummary(working, present, lateCount, lateMin, absent, excused, leaveDays, unpaid, otHours, otWeighted);
         }
         return result;
@@ -232,9 +236,9 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
         var rows = await repo.ToListAsync(repo.Query<AppSetting>().Where(x => x.Key.StartsWith("Overtime.")));
         decimal? V(string f) => decimal.TryParse(rows.FirstOrDefault(x => x.Key == $"Overtime.{f}.{t}")?.Value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
         var d = new OvertimeRules();
-        return new OvertimeRules(V("MaxDaily") is { } md && md > 0 && md <= 24 ? md : d.MaxDailyHours, V("MaxMonthly") is { } mm && mm > 0 && mm <= 744 ? mm : null, V("WeekdayRate") is { } wr && wr >= 1 && wr <= 5 ? wr : d.WeekdayRate, V("RestDayRate") is { } rr && rr >= 1 && rr <= 5 ? rr : d.RestDayRate);
+        return new OvertimeRules(V("MaxDaily") is { } md && md > 0 && md <= 24 ? md : d.MaxDailyHours, V("MaxMonthly") is { } mm && mm > 0 && mm <= 744 ? mm : null, V("WeekdayRate") is { } wr && wr >= 1 && wr <= 5 ? wr : d.WeekdayRate, V("RestDayRate") is { } rr && rr >= 1 && rr <= 5 ? rr : d.RestDayRate, Enum.TryParse<OvertimeMode>(rows.FirstOrDefault(x => x.Key == $"Overtime.Mode.{t}")?.Value, out var om) ? om : OvertimeMode.Post);
     }
-    public async Task SetOvertimeRulesAsync(EmploymentType t, decimal? maxDaily, decimal? maxMonthly, decimal? weekdayRate, decimal? restDayRate)
+    public async Task SetOvertimeRulesAsync(EmploymentType t, decimal? maxDaily, decimal? maxMonthly, decimal? weekdayRate, decimal? restDayRate, OvertimeMode mode = OvertimeMode.Post)
     {
         if (!me.Can(Perm.AttManage)) throw new DomainException("err.forbidden");
         if (maxDaily is <= 0 or > 24 || maxMonthly is <= 0 or > 744 || weekdayRate is < 1 or > 5 || restDayRate is < 1 or > 5) throw new DomainException("err.required");
@@ -246,7 +250,11 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
             if (row == null) { row = new() { Key = key }; repo.Add(row); }
             row.Value = values[i]?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
         }
-        audit.Log("OvertimeRules", "EmploymentType", t.ToString(), $"daily {maxDaily?.ToString() ?? "default 8"}, monthly {maxMonthly?.ToString() ?? "none"}, weekday {weekdayRate?.ToString() ?? "default 1.5"}, rest day {restDayRate?.ToString() ?? "default 2"}; applies to new requests only; illustrative defaults, not legally validated, owner can change");
+        var mkey = $"Overtime.Mode.{t}";
+        var mrow = await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x => x.Key == mkey));
+        if (mrow == null) { mrow = new() { Key = mkey }; repo.Add(mrow); }
+        mrow.Value = mode.ToString();
+        audit.Log("OvertimeRules", "EmploymentType", t.ToString(), $"daily {maxDaily?.ToString() ?? "default 8"}, monthly {maxMonthly?.ToString() ?? "none"}, weekday {weekdayRate?.ToString() ?? "default 1.5"}, rest day {restDayRate?.ToString() ?? "default 2"}, approval mode {mode}; applies to new requests only; illustrative defaults, not legally validated, owner can change");
         await repo.SaveAsync();
     }
     public Task RequestOvertimeAsync(DateTime date,decimal hours,string? reason)=>repo.AtomicAsync(()=>RequestOvertimeCoreAsync(date,hours,reason));

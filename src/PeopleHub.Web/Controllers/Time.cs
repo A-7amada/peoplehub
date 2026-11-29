@@ -57,8 +57,8 @@ public class AttendanceController(Loc loc, AttendanceService svc, OrgService org
         Do(() => svc.ExcuseAbsenceAsync(employeeId, date, note), "msg.saved", () => Back("/Attendance/Daily"));
 
     [HttpPost]
-    public Task<IActionResult> OvertimeRules(EmploymentType type, decimal? maxDaily, decimal? maxMonthly, decimal? weekdayRate, decimal? restDayRate) =>
-        Do(() => svc.SetOvertimeRulesAsync(type, maxDaily, maxMonthly, weekdayRate, restDayRate), "msg.saved", () => Redirect("/Attendance/Daily"));
+    public Task<IActionResult> OvertimeRules(EmploymentType type, decimal? maxDaily, decimal? maxMonthly, decimal? weekdayRate, decimal? restDayRate, OvertimeMode mode = OvertimeMode.Post) =>
+        Do(() => svc.SetOvertimeRulesAsync(type, maxDaily, maxMonthly, weekdayRate, restDayRate, mode), "msg.saved", () => Redirect("/Attendance/Daily"));
 
     [HttpPost]
     public Task<IActionResult> Overtime(DateTime date, decimal hours, string? reason) =>

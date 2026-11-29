@@ -45,4 +45,24 @@ public class OvertimeRulesTests
         Assert.Equal(new OvertimeRules(), await Att(d).OvertimeRulesAsync(EmploymentType.FullTime));
         Assert.True(await d.Set<AuditLog>().AnyAsync(a => a.Action == "OvertimeRules"));
     }
+
+    [Fact] public void PreModeNeedsTodayOrLaterAndPostModeKeepsTheOldRule()
+    {
+        var pre = new OvertimeRules(Mode: OvertimeMode.Pre);
+        Assert.Throws<DomainException>(() => OvertimeRequest.Create(E(), Today.AddDays(-1), 2, "x", Today, pre));
+        Assert.Equal(Today, OvertimeRequest.Create(E(), Today, 2, "x", Today, pre).Date);
+        Assert.Equal(Today.AddDays(3), OvertimeRequest.Create(E(), Today.AddDays(3), 2, "x", Today, pre).Date);
+        Assert.Throws<DomainException>(() => OvertimeRequest.Create(E(), Today.AddDays(1), 2, "x", Today));
+        Assert.Equal(Today.AddDays(-1), OvertimeRequest.Create(E(), Today.AddDays(-1), 2, "x", Today).Date);
+        Assert.Throws<DomainException>(() => OvertimeRequest.Create(E(), Today.AddDays(-1), 2, "x", Today, new OvertimeRules(Mode: OvertimeMode.Both)));
+    }
+    [Fact] public async Task ApprovalModeRoundTripsAndIsAudited()
+    {
+        await using var d = await Db();
+        Assert.Equal(OvertimeMode.Post, (await Att(d).OvertimeRulesAsync(EmploymentType.FullTime)).Mode);
+        await Att(d).SetOvertimeRulesAsync(EmploymentType.FullTime, null, null, null, null, OvertimeMode.Both);
+        Assert.Equal(OvertimeMode.Both, (await Att(d).OvertimeRulesAsync(EmploymentType.FullTime)).Mode);
+        Assert.Equal(OvertimeMode.Post, (await Att(d).OvertimeRulesAsync(EmploymentType.PartTime)).Mode);
+        Assert.Contains("approval mode Both", (await d.Set<AuditLog>().Where(a => a.Action == "OvertimeRules").ToListAsync()).Last().Details);
+    }
 }

@@ -96,7 +96,9 @@ public class AttendanceRecord
 }
 
 /// <summary>US-PH2-008 configurable overtime rules per employment type. Defaults equal the previous hard-coded values (8 h/day, 1.5x, 2x, no monthly cap). Illustrative, not legally validated.</summary>
-public record OvertimeRules(decimal MaxDailyHours = 8m, decimal? MaxMonthlyHours = null, decimal WeekdayRate = 1.5m, decimal RestDayRate = 2m);
+/// <summary>Post = request after the work (default, previous behaviour). Pre = must be requested on or before the day. Both = pre-approved request AND payroll pays at most the hours the attendance record shows.</summary>
+public enum OvertimeMode { Post, Pre, Both }
+public record OvertimeRules(decimal MaxDailyHours = 8m, decimal? MaxMonthlyHours = null, decimal WeekdayRate = 1.5m, decimal RestDayRate = 2m, OvertimeMode Mode = OvertimeMode.Post);
 
 public class OvertimeRequest : Approvable
 {
@@ -110,7 +112,8 @@ public class OvertimeRequest : Approvable
         rules ??= new OvertimeRules();
         if (hours <= 0 || hours > rules.MaxDailyHours) throw new DomainException("err.overtimeHours");
         if (string.IsNullOrWhiteSpace(reason)) throw new DomainException("err.reasonRequired");
-        if (date.Date > today.Date) throw new DomainException("err.future");
+        if (rules.Mode == OvertimeMode.Post) { if (date.Date > today.Date) throw new DomainException("err.future"); }
+        else if (date.Date < today.Date) throw new DomainException("err.overtimePre");
         // Weekend and holiday overtime pays double.
         var mult = AttendanceCalculator.IsWeekend(date) ? rules.RestDayRate : rules.WeekdayRate;
         return new OvertimeRequest { EmployeeId = e.Id, Date = date.Date, Hours = hours, Reason = reason.Trim(), Multiplier = mult, Route = BuildRoute(e) };
