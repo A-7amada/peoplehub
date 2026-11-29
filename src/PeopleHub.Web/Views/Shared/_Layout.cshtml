@@ -14,14 +14,15 @@
     string On(string c, string? a = null) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) && (a == null || string.Equals(act,a,StringComparison.OrdinalIgnoreCase)) ? "on" : "";
     bool Can(string p) => Me.Can(p);
     var mainRole = Roles.All.FirstOrDefault(User.IsInRole) ?? User.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value).FirstOrDefault() ?? "Employee";
+    var dark = Context.Request.Cookies["ph_theme"] == "dark" ? "dark" : "light";
     var ret = Context.Request.Path + Context.Request.QueryString;
 }
 <!doctype html>
-<html lang="@(ar ? "ar" : "en")" dir="@(ar ? "rtl" : "ltr")">
+<html lang="@(ar ? "ar" : "en")" dir="@(ar ? "rtl" : "ltr")" data-theme="@dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>@(ViewData["Title"] ?? T["app.name"]) · PeopleHub</title>
-<link rel="icon" href="~/favicon.ico"><link rel="stylesheet" href="~/css/site.css?v=4">
+<link rel="icon" href="~/favicon.ico"><link rel="stylesheet" href="~/css/site.css?v=5">
 </head>
 <body>
 @if (!auth) { @RenderBody() }
@@ -67,6 +68,7 @@ else {
   <header class="topbar">
     <div class="grow"></div>
     <a class="icon-btn" href="/Account/Lang?to=@(ar ? "en" : "ar")&returnUrl=@Uri.EscapeDataString(ret)" title="@T["nav.lang"]" style="width:auto;padding:0 12px;gap:6px;display:flex;align-items:center;font-weight:600">@Ui.Icon("globe", 16) @T["nav.lang"]</a>
+    <a class="icon-btn" href="/Account/Theme?to=@(dark == "dark" ? "light" : "dark")&returnUrl=@Uri.EscapeDataString(ret)" title="@(ar ? "الوضع الداكن / الفاتح" : "Dark / light theme")">@Ui.Icon(dark == "dark" ? "sun" : "moon")</a>
     <a class="icon-btn" href="/System/Notifications" title="@T["nav.notifications"]">@Ui.Icon("bell") @if (unread > 0) { <span class="dot">@unread</span> }</a>
     <div class="userbox">
       <span class="avatar" style="width:32px;height:32px;background:#e2f3f4;color:#0b7a85;font-size:13px">@User.Identity!.Name![..2].ToUpper()</span>

@@ -30,6 +30,7 @@ public static class Ui
         ["file"] = "<path d='M6 3h8l5 5v13H6z'/><path d='M14 3v5h5M9 13h6M9 17h6'/>",
         ["print"] = "<path d='M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7z'/>",
         ["briefcase"] = "<rect x='3' y='7' width='18' height='13' rx='2'/><path d='M9 7V4h6v3M3 13h18'/>",
+        ["moon"] = "<path d='M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z'/>",
         ["sun"] = "<circle cx='12' cy='12' r='4'/><path d='M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4'/>",
         ["lock"] = "<rect x='5' y='11' width='14' height='9' rx='2'/><path d='M8 11V8a4 4 0 0 1 8 0v3'/>",
         ["info"] = "<circle cx='12' cy='12' r='9'/><path d='M12 11v5M12 8h.01'/>",

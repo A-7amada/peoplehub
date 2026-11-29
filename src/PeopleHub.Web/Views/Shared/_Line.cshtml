@@ -15,7 +15,7 @@
 <div class="chart"><svg viewBox="0 0 @W @H" dir="ltr">
   <defs><linearGradient id="@id" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="@Model.Color" stop-opacity=".28"/><stop offset="1" stop-color="@Model.Color" stop-opacity="0"/></linearGradient></defs>
   @for (var k = 0; k <= 3; k++) { var yy = pt + k * (H - pt - pb) / 3; var val = maxV - k * (maxV - minV) / 3;
-    <line x1="@pl" x2="@(W - pr)" y1="@yy.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)" y2="@yy.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)" stroke="#eceef5"/>
+    <line x1="@pl" x2="@(W - pr)" y1="@yy.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)" y2="@yy.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)" class="grid-l"/>
     var lbl = (val >= 1000 ? (val / 1000).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "k" : val.ToString("0")) + (Model.Pct ? "%" : "");
     @:<text x="@(pl - 6)" y="@((yy + 4).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))" text-anchor="end">@lbl</text>
   }

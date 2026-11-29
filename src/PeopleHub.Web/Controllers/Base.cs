@@ -154,6 +154,13 @@ public class AccountController(Loc loc, AuthService auth, AccountService account
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/");
     }
 
+    [AllowAnonymous, HttpGet]
+    public IActionResult Theme(string? to, string? returnUrl)
+    {
+        Response.Cookies.Append("ph_theme", to == "dark" ? "dark" : "light", new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true, SameSite = SameSiteMode.Lax });
+        return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/");
+    }
+
     [AllowAnonymous] public IActionResult Denied() => View();
 }
 

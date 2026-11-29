@@ -132,3 +132,6 @@ Subscriptions and billing (US-SUB-001 to 010) wait for pricing and plan decision
 
 ### Design D2 (Nile palette), no story status change
 Site-wide re-theme to palette B (Nile) plus self-hosted OFL fonts (Inter, IBM Plex Sans Arabic). Presentation only, no behaviour change. Full gate on this exact tree: 130 classes, 814 tests (813 counted + 1 Postgres line), 0 failed, 812 passed, 1 skipped; 246 role/language renders PASS; EN and AR screenshots of login, dashboard and employees inspected. One small CSS line (no-wrap for numeric table cells) was added before the gate and is covered by it.
+
+### Design D3 (dark theme toggle), no story status change
+Top-bar dark/light toggle (`/Account/Theme`, `ph_theme` cookie, per browser), light surfaces and tints moved to CSS variables, dark values added, chart grid via class. Full gate on the code tree: 130 classes, 814 tests (813 counted + 1 Postgres line), 0 failed, 812 passed, 1 skipped. 246 renders PASS, `tests/browser/theme-toggle.cjs` PASS, dark EN/AR screenshots inspected. This progress-log entry was added after the gate (docs only).
