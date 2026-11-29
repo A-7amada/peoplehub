@@ -53,4 +53,25 @@ public class SkillsInventoryTests
         await Assert.ThrowsAsync<DomainException>(() => S(d, new(6, false)).GapsAsync());
         Assert.NotNull(await S(d, new(1, false, company: true)).GapsAsync());
     }
+
+    [Fact] public async Task CompletedLinkedTrainingBecomesConfirmedSkill_NeverLowersOrReplacesAssessment()
+    {
+        await using var d = await Db(); var hr = S(d, new(1, true));
+        await hr.AddSkillAsync("Fictional Excel", null, "Office"); var sk = (await hr.SkillsAsync()).Single().Id;
+        var course = new TrainingCourse { Title = "Fictional Excel course" }; d.Add(course); await d.SaveChangesAsync();
+        var done = new TrainingEnrollment { CourseId = course.Id, EmployeeId = 2, Completed = true }; var open = new TrainingEnrollment { CourseId = course.Id, EmployeeId = 3, Completed = false }; var assessed = new TrainingEnrollment { CourseId = course.Id, EmployeeId = 4, Completed = true };
+        d.AddRange(done, open, assessed); await d.SaveChangesAsync();
+        await Assert.ThrowsAsync<DomainException>(() => S(d, new(2, false)).LinkCourseAsync(course.Id, sk, 3));
+        await Assert.ThrowsAsync<DomainException>(() => S(d, new(2, false)).ApplyTrainingAsync());
+        await Assert.ThrowsAsync<DomainException>(() => hr.LinkCourseAsync(course.Id, sk, 9));
+        Assert.Equal(0, await hr.ApplyTrainingAsync());
+        await hr.RecordAsync(4, sk, 5, "Assessment", "Fictional assessment");
+        await hr.LinkCourseAsync(course.Id, sk, 3);
+        Assert.Equal(1, await hr.ApplyTrainingAsync());
+        var rows = await d.Set<EmployeeSkill>().AsNoTracking().ToListAsync();
+        var r2 = rows.Single(x => x.EmployeeId == 2); Assert.Equal(3, r2.Level); Assert.Equal("Training", r2.Source); Assert.True(r2.Confirmed);
+        Assert.DoesNotContain(rows, x => x.EmployeeId == 3); Assert.Equal("Assessment", rows.Single(x => x.EmployeeId == 4).Source);
+        Assert.Equal(0, await hr.ApplyTrainingAsync());
+        await hr.LinkCourseAsync(course.Id, sk, 2); Assert.Equal(0, await hr.ApplyTrainingAsync()); Assert.Equal(3, (await d.Set<EmployeeSkill>().AsNoTracking().SingleAsync(x => x.EmployeeId == 2)).Level);
+    }
 }

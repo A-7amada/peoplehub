@@ -11,6 +11,40 @@ public class SkillsInventory(IRepository repo, ICurrentUser me, AccessScope scop
 {
  public static readonly string[] Sources = ["Profile", "Assessment", "Training"];
  private bool Manager => me.Can(Perm.TalentManage);
+ public Task<List<TrainingCourse>> CoursesAsync() => repo.ToListAsync(repo.Query<TrainingCourse>().OrderBy(x => x.Title));
+ public Task<List<SkillCourseLink>> LinksAsync() => repo.ToListAsync(repo.Query<SkillCourseLink>());
+ public Task LinkCourseAsync(int courseId, int skillId, int level) => repo.AtomicAsync(async () =>
+ {
+  if (!Manager) throw new DomainException("err.forbidden");
+  if (level is < 1 or > 5) throw new DomainException("err.required");
+  if (!await repo.AnyAsync(repo.Query<TrainingCourse>().Where(x => x.Id == courseId)) || !await repo.AnyAsync(repo.Query<Skill>().Where(x => x.Id == skillId && x.Active))) throw new DomainException("err.notFound");
+  var row = await repo.FirstOrDefaultAsync(repo.Query<SkillCourseLink>().Where(x => x.CourseId == courseId && x.SkillId == skillId));
+  if (row == null) repo.Add(new SkillCourseLink { CourseId = courseId, SkillId = skillId, Level = level }); else row.Level = level;
+  audit.Log("Link", "SkillCourseLink", courseId.ToString(), $"skill {skillId} level {level}"); await repo.SaveAsync();
+ });
+ public Task UnlinkAsync(int id) => repo.AtomicAsync(async () =>
+ {
+  if (!Manager) throw new DomainException("err.forbidden");
+  var row = await repo.FirstOrDefaultAsync(repo.Query<SkillCourseLink>().Where(x => x.Id == id)) ?? throw new DomainException("err.notFound");
+  repo.Remove(row); audit.Log("Unlink", "SkillCourseLink", row.CourseId.ToString(), $"skill {row.SkillId}"); await repo.SaveAsync();
+ });
+ /// <summary>Turns completed enrolments of linked courses into training-sourced skills. A completion is a recorded fact, so the row is confirmed. It only raises a level, never lowers one, and never replaces an assessment-sourced row. Returns how many rows changed. Information only: no employment decision follows.</summary>
+ public async Task<int> ApplyTrainingAsync()
+ {
+  if (!Manager) throw new DomainException("err.forbidden");
+  var links = await repo.ToListAsync(repo.Query<SkillCourseLink>()); if (links.Count == 0) return 0;
+  var done = await repo.ToListAsync(repo.Query<TrainingEnrollment>().Where(x => x.Completed));
+  var active = (await repo.ToListAsync(repo.Query<Skill>().Where(x => x.Active))).Select(x => x.Id).ToHashSet();
+  var existing = await repo.ToListAsync(repo.Query<EmployeeSkill>()); var changed = 0;
+  foreach (var g in done.SelectMany(e => links.Where(l => l.CourseId == e.CourseId && active.Contains(l.SkillId)).Select(l => (e.EmployeeId, l.SkillId, l.Level))).GroupBy(x => (x.EmployeeId, x.SkillId)))
+  {
+   var level = g.Max(x => x.Level); var row = existing.FirstOrDefault(x => x.EmployeeId == g.Key.EmployeeId && x.SkillId == g.Key.SkillId);
+   if (row == null) { row = new() { EmployeeId = g.Key.EmployeeId, SkillId = g.Key.SkillId }; repo.Add(row); existing.Add(row); }
+   else if (row.Source == "Assessment" || (row.Level >= level && row.Confirmed)) continue;
+   row.Level = Math.Max(row.Level, level); row.Source = "Training"; row.Evidence = "Completed linked training course"; row.RecordedBy = me.Email; row.At = clock.UtcNow; row.Confirmed = true; row.ConfirmedBy = me.Email; changed++;
+  }
+  audit.Log("ApplyTraining", "EmployeeSkill", "all", $"{changed} skill rows from completed training"); await repo.SaveAsync(); return changed;
+ }
 
  public Task<List<Skill>> SkillsAsync() => repo.ToListAsync(repo.Query<Skill>().OrderBy(x => x.Category).ThenBy(x => x.Name));
 

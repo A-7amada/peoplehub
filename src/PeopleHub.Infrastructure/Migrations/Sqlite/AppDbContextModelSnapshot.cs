@@ -5795,6 +5795,42 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                     b.ToTable("Skill");
                 });
 
+            modelBuilder.Entity("PeopleHub.Domain.Entities.SkillCourseLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
+                    b.Property<int>("SkillId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "CourseId", "SkillId")
+                        .IsUnique();
+
+                    b.ToTable("SkillCourseLink");
+                });
+
             modelBuilder.Entity("PeopleHub.Domain.Entities.SkillRequirement", b =>
                 {
                     b.Property<int>("Id")

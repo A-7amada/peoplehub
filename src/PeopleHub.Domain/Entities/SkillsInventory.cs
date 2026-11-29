@@ -37,3 +37,12 @@ public class SkillRequirement
  public int MinLevel { get; set; }
  public int MinPeople { get; set; }
 }
+
+/// <summary>US-PH3-012: a completed training course counts as evidence of a skill at the given level. Applied only when a talent manager runs it.</summary>
+public class SkillCourseLink
+{
+ public int Id { get; set; }
+ public int CourseId { get; set; }
+ public int SkillId { get; set; }
+ public int Level { get; set; }
+}

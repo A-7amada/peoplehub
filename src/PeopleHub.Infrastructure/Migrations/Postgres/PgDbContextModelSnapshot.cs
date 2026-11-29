@@ -6054,6 +6054,44 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                     b.ToTable("Skill");
                 });
 
+            modelBuilder.Entity("PeopleHub.Domain.Entities.SkillCourseLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("");
+
+                    b.Property<int>("SkillId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "CourseId", "SkillId")
+                        .IsUnique();
+
+                    b.ToTable("SkillCourseLink");
+                });
+
             modelBuilder.Entity("PeopleHub.Domain.Entities.SkillRequirement", b =>
                 {
                     b.Property<int>("Id")
