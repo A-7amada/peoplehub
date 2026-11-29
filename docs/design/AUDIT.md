@@ -46,3 +46,8 @@ Open the style guide at `/design/styleguide.html` (static, anonymous, fictional 
 - Inline styles: 186 of the 386 `style="..."` attributes in views were replaced by utility classes (`mt6` to `mt24`, `mb`, `mb8`, `mb12`, `mb20`, `m0`, `dinline`, `flex1`, `tstart`). About 200 remain (widths, one-off layouts); they are listed by `grep -o 'style="' Views`.
 - Checks: 246 renders PASS, platform check PASS, theme toggle PASS; screenshots of dashboard, profile and payroll inspected (EN). Arabic/dark of these pages were not re-inspected in this unit.
 - Still open for D6/D7: remaining inline styles, per-page visual review in Arabic and dark, contrast check with a tool, platform console theme.
+
+## D6/D7 progress (Arabic and dark review, platform console)
+- D6 review: dashboard, employees, profile, payroll, reports in Arabic with the dark theme, and payroll, attendance in English dark, were screenshotted and inspected; no horizontal overflow on six Arabic dark pages (script check). Defects found and fixed: workflow step pills, outline-danger buttons and status tags had light-theme text colours that were hard to read on dark; they now have dark variants.
+- D7: the platform console layout now honours the same theme cookie and has the same toggle (checked in dark: login and company console).
+- Still not done: contrast was judged by eye, no contrast tool run; print pages (payslip, letters) stay light by design; the remaining ~200 inline styles; Arabic dark of pages outside the six above.
