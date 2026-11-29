@@ -135,3 +135,6 @@ Site-wide re-theme to palette B (Nile) plus self-hosted OFL fonts (Inter, IBM Pl
 
 ### Design D3 (dark theme toggle), no story status change
 Top-bar dark/light toggle (`/Account/Theme`, `ph_theme` cookie, per browser), light surfaces and tints moved to CSS variables, dark values added, chart grid via class. Full gate on the code tree: 130 classes, 814 tests (813 counted + 1 Postgres line), 0 failed, 812 passed, 1 skipped. 246 renders PASS, `tests/browser/theme-toggle.cjs` PASS, dark EN/AR screenshots inspected. This progress-log entry was added after the gate (docs only).
+
+### Design D4/D5 (KPI row, motion tokens, empty states, inline styles), no story status change
+Presentation only. Full gate on the code tree: 130 classes, 814 tests (813 counted + 1 Postgres line), 0 failed, 812 passed, 1 skipped. 246 renders PASS, platform check PASS, theme toggle PASS; one render attempt flaked at server start (frame detached) and the rerun passed. This progress-log entry was added after the gate (docs only).

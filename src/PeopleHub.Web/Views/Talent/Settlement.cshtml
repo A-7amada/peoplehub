@@ -9,5 +9,5 @@
  @if (r != null && e != null) { <div class="card"><div class="card-h"><h2>@T.Name(e.FullName, e.FullNameAr)</h2><span class="faint small">@r.YearsOfService @X("years of service", "سنة خدمة")</span></div><div class="card-b"><table class="tbl"><tbody>
   <tr><td>@X("Pro-rated salary", "راتب الأيام المنقضية")</td><td class="num right">@F(r.ProratedSalary)</td></tr><tr><td>@X("Leave encashment", "بدل الإجازات")</td><td class="num right">@F(r.LeaveEncashment)</td></tr>
   <tr><td>@X("Gratuity (company policy)", "مكافأة نهاية الخدمة (سياسة الشركة)")</td><td class="num right">@F(r.Gratuity)</td></tr><tr><td><b>@X("Total", "الإجمالي")</b></td><td class="num right"><b>@F(r.Total)</b></td></tr></tbody></table>
-  <div class="faint small" style="margin-top:8px">@X("Before tax and insurance adjustments. Not legal advice.", "قبل أي ضرائب أو تسويات تأمينية. ليست استشارة قانونية.")</div></div></div> }
+  <div class="faint small mt8">@X("Before tax and insurance adjustments. Not legal advice.", "قبل أي ضرائب أو تسويات تأمينية. ليست استشارة قانونية.")</div></div></div> }
 </div>

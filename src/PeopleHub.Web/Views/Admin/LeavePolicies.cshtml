@@ -22,13 +22,13 @@
   <label class="check"><input type="checkbox" name="halfDay" value="true" checked="@p.AllowHalfDay"> @X("Allow half days", "السماح بنصف يوم")</label>
   <label class="check"><input type="checkbox" name="hourly" value="true" checked="@p.AllowHourly"> @X("Allow hourly leave", "السماح بإجازة بالساعات")</label>
   <label class="check"><input type="checkbox" name="enabled" value="true" checked="@p.Enabled"> @X("Enabled (drives balances)", "مفعّلة (تحدد الأرصدة)")</label>
-  <div style="margin-top:10px"><button class="btn btn-primary">@T["common.save"]</button></div>
+  <div class="mt10"><button class="btn btn-primary">@T["common.save"]</button></div>
  </form>
- <form method="get" action="/Admin/LeavePolicies" style="margin-top:12px"><input type="hidden" name="typeId" value="@r.Type.Id"><div class="faint small">@X("Preview for an employee code", "معاينة لرقم موظف")</div><input name="code" placeholder="PH-001" dir="ltr" style="max-width:160px"> <button class="btn btn-sm">@X("Preview", "معاينة")</button></form>
+ <form class="mt12" method="get" action="/Admin/LeavePolicies"><input type="hidden" name="typeId" value="@r.Type.Id"><div class="faint small">@X("Preview for an employee code", "معاينة لرقم موظف")</div><input name="code" placeholder="PH-001" dir="ltr" style="max-width:160px"> <button class="btn btn-sm">@X("Preview", "معاينة")</button></form>
  @if (prev != null && (int?)ViewBag.PreviewType == r.Type.Id)
  {
   var v = prev.Value.Result;
-  <div class="faint small" style="margin-top:8px"><b>@prev.Value.Employee.FullName</b>: @(v.Eligible ? X("eligible", "مؤهل") : X("not yet eligible, from ", "غير مؤهل بعد، من ") + v.EligibleFrom.ToString("yyyy-MM-dd")) · @X("full year", "سنة كاملة") @v.FullYearDays · @X("grant this year", "منحة هذا العام") @v.GrantThisYear.ToString("0.0") · @X("accrued to date", "المستحق حتى اليوم") @v.AccruedToDate.ToString("0.0")</div>
+  <div class="faint small mt8"><b>@prev.Value.Employee.FullName</b>: @(v.Eligible ? X("eligible", "مؤهل") : X("not yet eligible, from ", "غير مؤهل بعد، من ") + v.EligibleFrom.ToString("yyyy-MM-dd")) · @X("full year", "سنة كاملة") @v.FullYearDays · @X("grant this year", "منحة هذا العام") @v.GrantThisYear.ToString("0.0") · @X("accrued to date", "المستحق حتى اليوم") @v.AccruedToDate.ToString("0.0")</div>
  }
  </div></div>
 }

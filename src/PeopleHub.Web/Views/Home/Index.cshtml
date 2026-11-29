@@ -3,12 +3,12 @@
 @{ ViewData["Title"] = T["nav.dashboard"]; var icons = new Dictionary<string,string>{["dash.headcount"]="users",["dash.presentToday"]="check",["dash.onLeave"]="calendar",["dash.pending"]="inbox",["dash.payroll"]="wallet"}; }
 <div class="page-head"><div><h1>@T["dash.welcome"], @User.Identity!.Name!.Split('@')[0]</h1><div class="sub">@(DateTime.Now.ToString("dddd, d MMMM yyyy", System.Globalization.CultureInfo.CurrentUICulture)) · @(Model.CompanyWide ? T["dash.scopeCompany"] : T["dash.scopeTeam"])</div></div>
  <div class="actions"><a class="btn" href="/Leave">@Ui.Icon("calendar", 16) @T["leave.request"]</a><a class="btn btn-primary" href="/Attendance">@Ui.Icon("clock", 16) @T["att.checkInOut"]</a></div></div>
-<div class="grid g-kpi" style="margin-bottom:18px">
+<div class="grid g-kpi mb">
 @foreach (var k in Model.Kpis) {
   <div class="card kpi t-@k.Tone"><div class="lbl">@T[k.Key]</div><div class="val">@k.Value</div><div class="sub">@Html.Raw(k.Sub ?? "&nbsp;")</div><span class="ico">@Ui.Icon(icons.GetValueOrDefault(k.Key, "chart"))</span></div>
 }
 </div>
-<div class="grid g-main" style="margin-bottom:18px">
+<div class="grid g-main mb">
   <div class="card"><div class="card-h"><h2>@T["dash.attTrend"]</h2><span class="sub">@T["dash.last7"]</span></div><div class="card-b">@await Html.PartialAsync("_Line", (Model.Attendance7Days, "#0b7a85", true))</div></div>
   <div class="card"><div class="card-h"><h2>@T["dash.byDept"]</h2></div><div class="card-b"><partial name="_Bars" model="Model.ByDepartment" /></div></div>
 </div>

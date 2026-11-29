@@ -7,7 +7,7 @@
 @if(hr){<td>@if(c.Status!="Closed"){<form method="post" action="/BenefitClaims/Advance" asp-antiforgery="true" class="inline-form"><input type="hidden" name="id" value="@c.Id"><input class="input" name="outcome" maxlength="2000" placeholder="@X("Outcome note (needed to close)","ملاحظة النتيجة (مطلوبة للإغلاق)")"><button class="btn">@(c.Status=="Recorded"?X("Mark reviewed","تمت المراجعة"):X("Close","إغلاق"))</button></form>}</td>}</tr>}
 @if(Model.Count==0){<tr><td colspan="8">@X("No claims recorded.","لا توجد مطالبات مسجلة.")</td></tr>}
 </tbody></table></div></div></div>
-@if(hr){<div class="card" style="margin-top:18px"><div class="card-h"><h2>@X("Record a claim","تسجيل مطالبة")</h2></div><div class="card-b"><form method="post" action="/BenefitClaims/Record" asp-antiforgery="true" class="form-grid">
+@if(hr){<div class="card mt18"><div class="card-h"><h2>@X("Record a claim","تسجيل مطالبة")</h2></div><div class="card-b"><form method="post" action="/BenefitClaims/Record" asp-antiforgery="true" class="form-grid">
 <div class="field"><label>@X("Enrolment","التسجيل")</label><select class="input" name="enrollmentId">@foreach(var e in enrollments){<option value="@e.Id">#@e.Id @e.CoveredName (@e.StartsOn.ToString("yyyy-MM-dd"))</option>}</select></div>
 <div class="field"><label>@X("Service date","تاريخ الخدمة")</label><input class="input" type="date" name="serviceDate" required></div>
 <div class="field"><label>@X("Amount","المبلغ")</label><input class="input" type="number" step="0.01" min="0.01" name="amount" required></div>

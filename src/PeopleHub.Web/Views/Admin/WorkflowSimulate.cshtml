@@ -12,7 +12,7 @@
 </form>
 @if (ViewBag.Error != null) { <p class="flash">@ViewBag.Error</p> }
 @if (Model != null) {
- <h3 style="margin-top:18px">@(T.IsAr ? "المسار المتوقع" : "Expected route")</h3>
+ <h3 class="mt18">@(T.IsAr ? "المسار المتوقع" : "Expected route")</h3>
  <ol>@foreach (var r in Model.Route) { <li dir="ltr">@r</li> }</ol>
  @if (Model.AutoApproved.Count > 0) { <p class="faint small">@(T.IsAr ? "خطوات يعتمدها النظام تلقائيا لغياب المعتمد: " : "Steps the system would auto-approve (no eligible approver): ") <bdi dir="ltr">@string.Join(", ", Model.AutoApproved)</bdi></p> }
  @if (Model.Blocked.Count > 0) { <p class="flash">@(T.IsAr ? "سيرفض التقديم لأن قائمة المعتمدين لا تكفي في: " : "Submission would be blocked: not enough approvers for ") <bdi dir="ltr">@string.Join(", ", Model.Blocked)</bdi></p> }

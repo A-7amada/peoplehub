@@ -38,3 +38,11 @@ Open the style guide at `/design/styleguide.html` (static, anonymous, fictional 
 - `site.css` light surfaces and status tints now read variables (`--surface`, `--surface2`, `--track`, `--t-*`); the dark block redefines them with Nile dark values. Chart grid lines use a class instead of a fixed colour. Chips have dark variants.
 - Checks: `tests/browser/theme-toggle.cjs` (default light, toggle, persistence, switch back, open-redirect guard) PASS; 246 role/language renders PASS; EN and AR dark screenshots of dashboard, who-is-away and requests inspected.
 - Not covered: the platform console layout and the printable payslip/letter pages keep the light theme. Inline styles in views not yet moved to classes. Dark contrast was checked by eye, not with a contrast tool.
+
+## D4/D5 progress (polish, inline styles)
+- Dashboard KPI row fits five cards on one row at 1280 px; the label wraps instead of being cut off. Before, the fifth card sat alone on a second row.
+- Motion tokens `--t-fast` (120 ms) and `--t-med` (200 ms) replace the fixed `.15s`; `prefers-reduced-motion` turns transitions and animations off.
+- Empty states have a dashed, soft surface instead of bare text.
+- Inline styles: 186 of the 386 `style="..."` attributes in views were replaced by utility classes (`mt6` to `mt24`, `mb`, `mb8`, `mb12`, `mb20`, `m0`, `dinline`, `flex1`, `tstart`). About 200 remain (widths, one-off layouts); they are listed by `grep -o 'style="' Views`.
+- Checks: 246 renders PASS, platform check PASS, theme toggle PASS; screenshots of dashboard, profile and payroll inspected (EN). Arabic/dark of these pages were not re-inspected in this unit.
+- Still open for D6/D7: remaining inline styles, per-page visual review in Arabic and dark, contrast check with a tool, platform console theme.

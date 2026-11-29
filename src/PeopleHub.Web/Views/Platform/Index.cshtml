@@ -36,17 +36,17 @@
 </tbody></table></div>
 <form method="post" action="/Platform/AddPlan" asp-antiforgery="true" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
  <input class="input" name="code" required maxlength="20" placeholder="@(ar ? "الرمز" : "CODE")" dir="ltr"><input class="input" name="name" required maxlength="80" placeholder="@(ar ? "الاسم" : "Name")"><label class="faint small">@(ar ? "حد الموظفين (0 = بلا حد)" : "Max active employees (0 = unlimited)")<input class="input" type="number" name="maxActiveEmployees" min="0" value="0"></label><label class="faint small">@(ar ? "السعر المؤقت" : "Placeholder price")<input class="input" type="number" step="0.01" min="0" name="monthlyPrice" value="0"></label><button class="btn btn-primary">@(ar ? "إضافة خطة" : "Add plan")</button></form>
-<h3 style="margin-top:18px">@(ar ? "خطة كل شركة" : "Plan per company")</h3>
+<h3 class="mt18">@(ar ? "خطة كل شركة" : "Plan per company")</h3>
 <div class="tbl-wrap"><table class="tbl"><tbody>
 @foreach (var t in Model) { <tr><td>@t.Name</td><td>@(assign.TryGetValue(t.Id, out var ap) ? ap.Code : (ar ? "بلا خطة" : "No plan"))</td><td><form method="post" action="/Platform/AssignPlan" asp-antiforgery="true" style="display:flex;gap:6px"><input type="hidden" name="companyId" value="@t.Id"><select class="input" name="planId"><option value="">@(ar ? "بلا خطة" : "No plan")</option>@foreach (var p in plans.Where(x => x.Active)) { <option value="@p.Id">@p.Code</option> }</select><input class="input" name="reason" required minlength="3" maxlength="500" placeholder="@(ar ? "السبب" : "Reason")"><button class="btn btn-sm">@(ar ? "تعيين" : "Set")</button></form></td></tr> }
 </tbody></table></div>
-<h3 style="margin-top:18px">@(ar ? "سجل الاستخدام الشهري" : "Monthly usage record")</h3>
+<h3 class="mt18">@(ar ? "سجل الاستخدام الشهري" : "Monthly usage record")</h3>
 <form method="post" action="/Platform/RecordUsage" asp-antiforgery="true" style="display:flex;gap:8px;margin-bottom:8px"><input class="input" type="number" name="year" value="@DateTime.UtcNow.Year" style="width:100px"><input class="input" type="number" name="month" min="1" max="12" value="@DateTime.UtcNow.Month" style="width:80px"><button class="btn btn-sm">@(ar ? "تسجيل الشهر" : "Record month")</button></form>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>@(ar ? "الشهر" : "Month")</th><th>@(ar ? "الشركة" : "Company")</th><th>@(ar ? "الموظفون النشطون" : "Active employees")</th></tr></thead><tbody>
 @foreach (var u in usage) { <tr><td dir="ltr">@u.Year-@u.Month.ToString("00")</td><td>#@u.CompanyId</td><td>@u.ActiveEmployees</td></tr> }
 @if (usage.Count == 0) { <tr><td colspan="3">@(ar ? "لا توجد سجلات." : "No records yet.")</td></tr> }
 </tbody></table></div>
-<h3 style="margin-top:18px">@(ar ? "تحويلات بنكية مستلمة (سجل يدوي)" : "Bank transfers received (manual record)")</h3>
+<h3 class="mt18">@(ar ? "تحويلات بنكية مستلمة (سجل يدوي)" : "Bank transfers received (manual record)")</h3>
 <p class="faint small">@(ar ? "ملاحظة للفريق فقط، وليست فاتورة ولا معالجة دفع، ولا تغير الخطة أو الوصول." : "A note for the team only. Not an invoice, not payment processing, and it does not change a plan or access.")</p>
 <form method="post" action="/Platform/RecordTransfer" asp-antiforgery="true" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><select class="input" name="companyId">@foreach (var t in Model) { <option value="@t.Id">@t.Name</option> }</select><input class="input" type="number" step="0.01" min="0.01" name="amount" required style="width:130px" placeholder="EGP"><input class="input" name="reference" required maxlength="100" placeholder="@(ar ? "المرجع" : "Reference")"><input class="input" type="date" name="receivedOn" required><button class="btn btn-sm">@(ar ? "تسجيل" : "Record")</button></form>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>@(ar ? "التاريخ" : "Received")</th><th>@(ar ? "الشركة" : "Company")</th><th>@(ar ? "المبلغ" : "Amount")</th><th>@(ar ? "المرجع" : "Reference")</th></tr></thead><tbody>

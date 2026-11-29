@@ -14,11 +14,11 @@
  </tr> } }
 </tbody></table></div></div>
 </form>
-<div class="grid g2" style="margin-top:18px">
+<div class="grid g2 mt18">
 <div class="card"><div class="card-h"><h2>@T["roles.new"]</h2></div><div class="card-b"><form method="post" action="/Admin/AddRole" asp-antiforgery="true">
  <div class="form-grid"><div class="field"><label>@T["roles.code"]</label><input name="code" required placeholder="TeamLead" dir="ltr"></div><div class="field"><label>@T["common.name"]</label><input name="name" required></div>
  <div class="field full"><label>@T["common.nameAr"]</label><input name="nameAr" dir="rtl"></div></div>
- <button class="btn btn-primary">@Ui.Icon("plus", 14) @T["common.add"]</button><div class="faint small" style="margin-top:8px">@T["roles.newHint"]</div></form></div></div>
+ <button class="btn btn-primary">@Ui.Icon("plus", 14) @T["common.add"]</button><div class="faint small mt8">@T["roles.newHint"]</div></form></div></div>
 <div class="card"><div class="card-h"><h2>@T["roles.custom"]</h2></div><div class="card-b">
  @if (!Model.Any(r => !r.IsSystem)) { <div class="empty">@T["common.none"]</div> }
  @foreach (var r in Model.Where(r => !r.IsSystem)) { <form method="post" action="/Admin/DeleteRole" asp-antiforgery="true" class="inline-form" style="justify-content:space-between;margin-bottom:8px"><span><b>@r.Name</b> <span class="faint" dir="ltr">@r.Code</span></span><input type="hidden" name="code" value="@r.Code"><button class="btn btn-sm btn-bad">@T["common.delete"]</button></form> }
