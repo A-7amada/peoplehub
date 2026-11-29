@@ -109,14 +109,17 @@ builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<SettingsService>(); builder.Services.AddScoped<DeviceService>(); builder.Services.AddScoped<EmailService>(); builder.Services.AddScoped<AccountService>(); builder.Services.AddScoped<TalentService>(); builder.Services.AddScoped<PerfService>(); builder.Services.AddScoped<ReportBuilderService>();
 var protection = builder.Services.AddDataProtection().SetApplicationName("PeopleHub");
-if (builder.Configuration["DATA_PROTECTION_PATH"] is string keyPath)
+builder.Services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>().Configure<IServiceProvider>((o, sp) => { if (sp.GetService<Microsoft.AspNetCore.DataProtection.Repositories.IXmlRepository>() is { } repo) o.XmlRepository = repo; });
+if (!string.IsNullOrWhiteSpace(pg) && builder.Configuration["DATA_PROTECTION_SECRET"] is string { Length: >= 16 } dpSecret)
+    builder.Services.AddSingleton<Microsoft.AspNetCore.DataProtection.Repositories.IXmlRepository>(new PeopleHub.Web.Services.DbKeyRing(pg, dpSecret));
+else if (builder.Configuration["DATA_PROTECTION_PATH"] is string keyPath)
 { Directory.CreateDirectory(keyPath); protection.PersistKeysToFileSystem(new DirectoryInfo(keyPath)); }
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
     o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions { PermitLimit = SettingsService.GetInt("auth.rateLimitPerMinute"), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
-builder.Services.Configure<ForwardedHeadersOptions>(o => { o.ForwardedHeaders = ForwardedHeaders.XForwardedProto; });
+builder.Services.Configure<ForwardedHeadersOptions>(PeopleHub.Web.Services.ProxyHeaders.Configure);
 builder.Services.AddSingleton<Loc>();
 // Domain services validate required business fields. Omitted optional string fields must not fail implicit nullable validation.
 builder.Services.AddControllersWithViews(o => { o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true; o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute()); });

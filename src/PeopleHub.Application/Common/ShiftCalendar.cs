@@ -1,7 +1,7 @@
 using PeopleHub.Domain.Entities;
 using PeopleHub.Domain.Interfaces;
 using PeopleHub.Application.Common;
-namespace PeopleHub.Application.Modules.Attendance;
+namespace PeopleHub.Application.Common;
 public static class ShiftCalendar
 {
  // US-PH2-005 category grace: optional per employment type override of the shift grace minutes (blank = use the shift value).

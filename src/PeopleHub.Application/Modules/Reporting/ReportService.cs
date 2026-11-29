@@ -7,7 +7,6 @@ using PeopleHub.Application.Common;
 using PeopleHub.Application.Modules.Attendance;
 using PeopleHub.Application.Modules.Employees;
 using PeopleHub.Application.Modules.Leave;
-using PeopleHub.Application.Modules.Payroll;
 using PeopleHub.Application.Modules.Requests;
 namespace PeopleHub.Application.Modules.Reporting;
 
@@ -294,7 +293,7 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
     {
         value??="";var trimmed=value.TrimStart();
         if((trimmed.Length>0&&"=+-@".Contains(trimmed[0]))||value.Any(c=>c is '\t' or '\r' or '\n'))value="'"+value;
-        return PayrollService.Csv(value);
+        return "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
     }
     public static string ToCsv(ReportTable t)
     {

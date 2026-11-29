@@ -5,7 +5,6 @@ using PeopleHub.Domain.Interfaces;
 using PeopleHub.Domain.Security;
 
 using PeopleHub.Application.Common;
-using PeopleHub.Application.Modules.Attendance;
 namespace PeopleHub.Application.Modules.Platform;
 
 /// <summary>Key/value settings stored in the database, with a process-wide cache for synchronous reads.</summary>

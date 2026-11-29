@@ -56,16 +56,56 @@ public class AppDbContext : DbContext, IRepository
         return list;
     }
 
-    Task<int> SaveGuardedAsync(CancellationToken ct)
+    /// <summary>Synchronous saves would skip the tenant stamp, the cross-tenant guards, the append-only rules and domain events,
+    /// so they are refused. Use SaveChangesAsync (ADR-0002, ADR-0023).</summary>
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
+        throw new InvalidOperationException("Synchronous SaveChanges is not allowed: it bypasses the tenant guards. Use SaveChangesAsync.");
+
+    static readonly System.Reflection.MethodInfo CheckRefs = typeof(AppDbContext).GetMethod(nameof(CheckReferencesAsync), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+    Dictionary<string, Type>? tenantTypes;
+
+    /// <summary>The database has no foreign keys, so a row can carry an EmployeeId (or DepartmentId, ShiftId ...) that belongs to another
+    /// company. For every int property named after a tenant-owned entity (EmployeeId -> Employee), refuse the write when the target
+    /// exists in another tenant but not in this one. Ids that exist nowhere keep their current behaviour (ADR-0023).</summary>
+    async Task GuardReferencesAsync(CancellationToken ct)
+    {
+        tenantTypes ??= Model.GetEntityTypes().Where(t => t.FindProperty("TenantId") != null && t.FindProperty("Id")?.ClrType == typeof(int) && !t.IsOwned())
+            .GroupBy(t => t.ClrType.Name).ToDictionary(g => g.Key, g => g.First().ClrType, StringComparer.OrdinalIgnoreCase);
+        var wanted = new Dictionary<Type, HashSet<int>>();
+        foreach (var e in ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified && e.Metadata.FindProperty("TenantId") != null))
+            foreach (var p in e.Properties)
+            {
+                var n = p.Metadata.Name;
+                if (n.Length < 3 || !n.EndsWith("Id") || n is "TenantId" or "Id" || (p.Metadata.ClrType != typeof(int) && p.Metadata.ClrType != typeof(int?))) continue;
+                if (e.State == EntityState.Modified && !p.IsModified) continue;
+                if (!tenantTypes.TryGetValue(n == "ManagerId" ? "Employee" : n[..^2], out var target) || p.CurrentValue is not int v || v <= 0) continue;
+                if (!wanted.TryGetValue(target, out var set)) wanted[target] = set = [];
+                set.Add(v);
+            }
+        foreach (var (type, ids) in wanted)
+            await (Task)CheckRefs.MakeGenericMethod(type).Invoke(this, [ids, ct])!;
+    }
+    async Task CheckReferencesAsync<T>(HashSet<int> ids, CancellationToken ct) where T : class
+    {
+        var list = ids.ToList();
+        var here = await Set<T>().Where(x => list.Contains(EF.Property<int>(x, "Id"))).Select(x => EF.Property<int>(x, "Id")).ToListAsync(ct);
+        var missing = list.Except(here).ToList(); if (missing.Count == 0) return;
+        var tenantId = CurrentTenantId;
+        if (await Set<T>().IgnoreQueryFilters().AnyAsync(x => missing.Contains(EF.Property<int>(x, "Id")) && EF.Property<int>(x, "TenantId") != tenantId, ct))
+            throw new InvalidOperationException($"Cross-tenant reference refused ({typeof(T).Name}).");
+    }
+
+    async Task<int> SaveGuardedAsync(CancellationToken ct)
     {
         if (ChangeTracker.Entries().Any(e => (e.Entity is EmployeeGrievanceAppeal or EmployeeGrievanceAppealDecision or EmployeeGrievanceResponse or EmployeeCaseFile or EmployeeCaseAccess or ApprovalVote or PayrollCalculationSnapshot or LeaveTransaction or AuditLog or DevicePunch or AttendanceEvidence or AttendancePeriodLock or AssetMovement or PerformanceResponse or WorkflowRevision or PipProgress or ApprovalAssignment or ApprovalAction or TrainingCertificate or TrainingOutcome or RecruitmentEvent or CandidateOffer or CandidateOfferEvent or TrainingCertificateAlert or CompetencyApplication or BenefitPlan or BenefitEnrollment or BenefitCancellation or EmployeeCaseEvent or PayrollBankResult or ApprovalReminder or SalaryStructure or SalaryStructureApplication or SalaryStructurePublication or PayrollAdjustment or PayrollAdjustmentEvent) && e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Append-only business evidence cannot be edited or deleted.");
         if(ChangeTracker.Entries<EmployeeCase>().Any(e=>e.State==EntityState.Deleted||e.State==EntityState.Modified&&e.Properties.Any(p=>p.IsModified&&p.Metadata.Name is not("ChangeStamp" or "Revision"))))throw new InvalidOperationException("Case source records cannot be edited or deleted.");
         if(ChangeTracker.Entries<EmployeeGrievance>().Any(e=>e.State==EntityState.Deleted||e.State==EntityState.Modified&&e.Properties.Any(p=>p.IsModified&&p.Metadata.Name is not("ChangeStamp" or "Revision"))))throw new InvalidOperationException("Grievance source records cannot be edited or deleted.");
         StampAndGuardTenant();
+        await GuardReferencesAsync(ct);
         foreach (var e in ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified))
             e.Property("Revision").CurrentValue = Guid.NewGuid().ToString("N");
-        return base.SaveChangesAsync(ct);
+        return await base.SaveChangesAsync(ct);
     }
 
     /// <summary>Tenant stamping (ADR-0002): new rows take the current tenant; an existing row can never change tenant

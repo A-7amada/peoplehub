@@ -5,7 +5,7 @@ namespace PeopleHub.Tests.Architecture;
 /// <summary>Module boundary ratchet (ADR-0006). Application modules may only reference each other along the edges recorded here.
 /// The list is the current dependency graph, measured from the source. It can shrink; a new edge fails the gate until someone
 /// decides, in the open, to add it (or routes the call through an interface in Application/Common or a domain event).
-/// Known cycles to remove: Attendance-Requests, Attendance-Platform, Payroll-Reporting.</summary>
+/// Cycles removed 2026-11-29: ShiftCalendar moved to Application/Common (was Attendance), ReportService no longer calls PayrollService.Csv. The graph must stay acyclic (ModuleGraphHasNoCycles).</summary>
 public class ModuleBoundaryTests
 {
     static readonly Dictionary<string, string[]> Allowed = new()
@@ -15,10 +15,10 @@ public class ModuleBoundaryTests
         ["Employees"] = ["Platform"],
         ["Identity"] = ["Platform"], // sign-in throttling reads Settings values and recovery-code hashing (decided 2026-11-26); Platform does not reference Identity, so no cycle
         ["Payroll"] = ["Attendance", "Reporting"],
-        ["Platform"] = ["Attendance"],
+        ["Platform"] = [],
         ["Relations"] = ["Platform"],
-        ["Reporting"] = ["Attendance", "Employees", "Leave", "Payroll", "Requests"],
-        ["Requests"] = ["Attendance", "Platform"],
+        ["Reporting"] = ["Attendance", "Employees", "Leave", "Requests"],
+        ["Requests"] = ["Platform"],
         ["Talent"] = ["Payroll", "Platform"],
     };
     static string Root()
@@ -44,6 +44,21 @@ public class ModuleBoundaryTests
                 }
         }
         Assert.True(violations.Count == 0, "New module dependency: " + string.Join("; ", violations.Distinct()));
+    }
+    [Fact] public void ModuleGraphHasNoCycles()
+    {
+        var state = new Dictionary<string, int>(); var path = new List<string>(); string? found = null;
+        void Visit(string m)
+        {
+            if (found != null) return;
+            if (state.GetValueOrDefault(m) == 2) return;
+            if (state.GetValueOrDefault(m) == 1) { found = string.Join(" -> ", path.SkipWhile(x => x != m).Append(m)); return; }
+            state[m] = 1; path.Add(m);
+            foreach (var n in Allowed.GetValueOrDefault(m) ?? []) Visit(n);
+            path.RemoveAt(path.Count - 1); state[m] = 2;
+        }
+        foreach (var m in Allowed.Keys) Visit(m);
+        Assert.True(found == null, "Module dependency cycle: " + found);
     }
     [Fact] public void EveryModuleFolderHasNamespaceMatchingItsFolder()
     {
