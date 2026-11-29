@@ -77,7 +77,7 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
         return new DashboardData(kpis, byDept, trend, payTrend, byStatus, expiring, pending, hires, company);
     }
 
-    public static readonly string[] ReportKeys = ["employees", "attendance", "leave", "payroll", "turnover", "headcount", "payrolltrend", "approvalstats", "documentexpiry", "movements", "attendanceexceptions", "overtime", "pipeline"];
+    public static readonly string[] ReportKeys = ["employees", "attendance", "leave", "payroll", "turnover", "headcount", "payrolltrend", "approvalstats", "documentexpiry", "movements", "attendanceexceptions", "overtime", "pipeline", "workflowsla", "rejectionreasons"];
 
     public async Task<ReportTable> BuildAsync(string key, int year, int month)
     {
@@ -124,6 +124,24 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
                     prevNet = net;
                 }
                 return new("payrolltrend", ["Month", "Employees", "Gross", "Deductions", "Net", "Net change % vs previous run"], trendRows);
+            case "workflowsla":
+            case "rejectionreasons":
+                var vis2 = emps.Select(e => e.Id).ToHashSet();
+                var all2 = new List<(string Kind, Approvable R)>();
+                all2.AddRange((await repo.ToListAsync(repo.Query<LeaveRequest>())).Select(x => ("Leave", (Approvable)x)));
+                all2.AddRange((await repo.ToListAsync(repo.Query<OvertimeRequest>())).Select(x => ("Overtime", (Approvable)x)));
+                all2.AddRange((await repo.ToListAsync(repo.Query<AttendanceCorrection>())).Select(x => ("Attendance correction", (Approvable)x)));
+                all2.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>())).Select(x => ("Salary advance", (Approvable)x)));
+                var scoped2 = all2.Where(x => vis2.Contains(x.R.EmployeeId)).ToList();
+                if (key == "workflowsla")
+                {
+                    var sets = await repo.ToListAsync(repo.Query<AppSetting>().Where(x => x.Key.StartsWith("Workflow.EscalationHours.")));
+                    var targets = new Dictionary<string, int>(); foreach (var (label, wf) in KindToWorkflow) if (int.TryParse(sets.FirstOrDefault(x => x.Key == "Workflow.EscalationHours." + wf)?.Value, out var h) && h > 0) targets[label] = h;
+                    return new("workflowsla", ["Request kind", "SLA target (hours)", "Decided in month", "Within target", "SLA %", "Pending beyond target"], SlaRows(scoped2, year, month, targets, DateTime.UtcNow));
+                }
+                var ids2 = scoped2.Select(x => x.R.Id).ToHashSet();
+                var acts = (await repo.ToListAsync(repo.Query<ApprovalAction>().Where(a => a.Action.StartsWith("Rejected")))).Where(a => ids2.Contains(a.RequestId)).ToList();
+                return new("rejectionreasons", ["Request kind", "Reason", "Count"], RejectionRows(scoped2, acts, year, month));
             case "approvalstats":
                 var visible = emps.Select(e => e.Id).ToHashSet();
                 var all = new List<(string Kind, Approvable R)>();
@@ -183,6 +201,36 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
     }
     public static List<List<string>> PipelineRows(List<Candidate> cands) =>
         cands.GroupBy(c => c.JobOpeningId).OrderBy(g => g.Key).Select(g => { var title = g.First().Job?.Title ?? ("#" + g.Key); return new List<string> { title }.Concat(Enum.GetValues<CandidateStage>().Select(st => g.Count(c => c.Stage == st).ToString())).ToList(); }).ToList();
+    /// <summary>Report labels mapped to workflow kinds, to find each kind's escalation hours (the only SLA target the system has; none is invented).</summary>
+    public static readonly (string Label, string Workflow)[] KindToWorkflow = [("Leave", "Leave"), ("Overtime", "Overtime"), ("Attendance correction", "Correction"), ("Salary advance", "Advance")];
+    /// <summary>US-PH3-009 SLA performance per request kind: requests decided (approved or rejected) in the month, how many were decided within the kind's target hours, and open requests already past the target. No target set means no percentage.</summary>
+    public static List<List<string>> SlaRows(IEnumerable<(string Kind, Approvable R)> items, int year, int month, IDictionary<string, int> targets, DateTime now)
+    {
+        var start = new DateTime(year, month, 1); var end = start.AddMonths(1); var rows = new List<List<string>>();
+        foreach (var g in items.GroupBy(x => x.Kind).OrderBy(g => g.Key))
+        {
+            var rs = g.Select(x => x.R).ToList(); var dec = rs.Where(r => r.Status is RequestStatus.Approved or RequestStatus.Rejected).Where(r => r.DecidedAt >= start && r.DecidedAt < end).ToList();
+            if (!targets.TryGetValue(g.Key, out var t)) { rows.Add([g.Key, "not set", dec.Count.ToString(), "-", "-", "-"]); continue; }
+            var within = dec.Count(r => (r.DecidedAt!.Value - r.CreatedAt).TotalHours <= t);
+            var over = rs.Count(r => r.Status == RequestStatus.Pending && (now - r.CreatedAt).TotalHours > t);
+            rows.Add([g.Key, t.ToString(), dec.Count.ToString(), within.ToString(), dec.Count == 0 ? "-" : (100m * within / dec.Count).ToString("0.#", CultureInfo.InvariantCulture), over.ToString()]);
+        }
+        return rows;
+    }
+    static readonly Dictionary<string, string> LabelToWorkflow = KindToWorkflow.ToDictionary(x => x.Label, x => x.Workflow);
+    /// <summary>US-PH3-009 rejection reasons: for requests rejected in the month, the reason text given at rejection, grouped per kind (case-insensitive, first 80 characters). Blank reasons are counted as "(no reason given)".</summary>
+    public static List<List<string>> RejectionRows(IEnumerable<(string Kind, Approvable R)> items, IEnumerable<ApprovalAction> actions, int year, int month)
+    {
+        var start = new DateTime(year, month, 1); var end = start.AddMonths(1); var acts = actions.ToList(); var tally = new Dictionary<(string, string), int>();
+        foreach (var (kind, r) in items.Where(x => x.R.Status == RequestStatus.Rejected && x.R.DecidedAt >= start && x.R.DecidedAt < end))
+        {
+            var wf = LabelToWorkflow.GetValueOrDefault(kind, kind);
+            var a = acts.Where(x => x.RequestId == r.Id && (x.Kind == wf || x.Kind == kind)).OrderByDescending(x => x.At).FirstOrDefault();
+            var reason = (a?.Comment ?? "").Trim(); if (reason.Length > 80) reason = reason[..80]; if (reason.Length == 0) reason = "(no reason given)";
+            var k = (kind, reason.ToLowerInvariant()); tally[k] = tally.GetValueOrDefault(k) + 1;
+        }
+        return tally.OrderBy(x => x.Key.Item1).ThenByDescending(x => x.Value).ThenBy(x => x.Key.Item2).Select(x => new List<string> { x.Key.Item1, x.Key.Item2, x.Value.ToString() }).ToList();
+    }
     public static List<List<string>> ApprovalRows(IEnumerable<(string Kind, Approvable R)> items, int year, int month, DateTime now)
     {
         var start = new DateTime(year, month, 1); var end = start.AddMonths(1);
