@@ -36,7 +36,7 @@ public class SettingsService(IRepository repo, ICurrentUser me, AuditService aud
     {
         ["att.mode"] = "System", ["zk.ip"] = "192.168.1.201", ["zk.port"] = "4370", ["zk.simulate"] = "true", ["zk.apiKey"] = "demo-device-key",
         ["email.notify"] = "true", ["smtp.host"] = "", ["smtp.port"] = "587", ["smtp.user"] = "", ["smtp.from"] = "hr@peoplehub.local",
-        ["eosb.days"] = "15", ["pwd.minLength"] = "8",
+        ["org.timeZone"] = "Africa/Cairo", ["org.currency"] = "EGP", ["eosb.days"] = "15", ["pwd.minLength"] = "8",
         ["auth.maxFailed"] = "5", ["auth.lockMinutes"] = "15", ["auth.failWindowMinutes"] = "15", ["auth.rateLimitPerMinute"] = "12"
     };
     public static string Get(string key) => Cache.TryGetValue(key, out var v) ? v : Defaults.GetValueOrDefault(key, "");
@@ -63,7 +63,18 @@ public class SettingsService(IRepository repo, ICurrentUser me, AuditService aud
         return Defaults.ToDictionary(d => d.Key, d => Get(d.Key));
     }
 
-    public async Task SaveAsync(Dictionary<string, string> values)
+    /// <summary>Settings whose change is kept as dated history because they can affect past figures.</summary>
+    public static readonly string[] VersionedKeys = ["org.timeZone", "org.currency"];
+    public async Task<List<SettingChange>> HistoryAsync() => (await repo.ToListAsync(repo.Query<SettingChange>())).OrderByDescending(c => c.At).ThenByDescending(c => c.Id).ToList();
+    /// <summary>The value that applied on a date: the newest change effective on or before it; before the first change, that change's old value; with no history, the current value.</summary>
+    public async Task<string> ValueOnAsync(string key, DateTime date)
+    {
+        var ch = (await repo.ToListAsync(repo.Query<SettingChange>())).Where(c => c.Key == key).OrderBy(c => c.EffectiveFrom).ThenBy(c => c.Id).ToList();
+        if (ch.Count == 0) return Get(key);
+        var hit = ch.LastOrDefault(c => c.EffectiveFrom.Date <= date.Date);
+        return hit?.NewValue ?? ch[0].OldValue;
+    }
+    public async Task SaveAsync(Dictionary<string, string> values, DateTime? effectiveFrom = null)
     {
         if (!me.Can(Perm.AdmSettings)) throw new DomainException("err.forbidden");
         var mode = values.GetValueOrDefault("att.mode", "System"); if (mode is not ("System" or "Device")) throw new DomainException("err.generic");
@@ -74,11 +85,18 @@ public class SettingsService(IRepository repo, ICurrentUser me, AuditService aud
         }
         foreach (var (k, r) in AuthRanges)
             if (values.TryGetValue(k, out var raw) && (!int.TryParse(raw, out var n) || n < r.Min || n > r.Max)) throw new DomainException("err.badAuthSetting");
+        if (values.TryGetValue("org.timeZone", out var tz)) { try { TimeZoneInfo.FindSystemTimeZoneById(tz); } catch { throw new DomainException("err.badOrgSetting"); } }
+        if (values.TryGetValue("org.currency", out var cur) && !(cur.Length == 3 && cur.All(ch => ch is >= 'A' and <= 'Z'))) throw new DomainException("err.badOrgSetting");
         var rows = await repo.ToListAsync(repo.Query<AppSetting>());
         foreach (var (k, v) in values)
         {
             if (!Defaults.ContainsKey(k)) continue;
             var row = rows.FirstOrDefault(r => r.Key == k);
+            if (VersionedKeys.Contains(k))
+            {
+                var oldV = row?.Value ?? Defaults[k];
+                if (oldV != v) { repo.Add(new SettingChange { Key = k, OldValue = oldV, NewValue = v, EffectiveFrom = (effectiveFrom ?? DateTime.UtcNow).Date, ChangedBy = me.Email ?? "", At = DateTime.UtcNow }); audit.Log("Update", "Settings", k, $"{k}: {oldV} -> {v} from {(effectiveFrom ?? DateTime.UtcNow).Date:yyyy-MM-dd}"); }
+            }
             if (row == null) repo.Add(new AppSetting { Key = k, Value = v }); else row.Value = v;
             Cache.Set(tenantCtx?.TenantId ?? CurrentTenant(), k, v);
         }

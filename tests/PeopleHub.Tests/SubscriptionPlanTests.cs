@@ -111,3 +111,31 @@ public class SubscriptionMeteringAndIsolationTests
         await Assert.ThrowsAsync<DomainException>(() => CompanyBillingView.GetAsync(repoA, staff, new U(true)));
     }
 }
+
+/// <summary>US-PH1-004: time zone and currency per tenant, dated history, explicit defaults, isolation.</summary>
+public class TenantOrgSettingsTests
+{
+    sealed class U : PeopleHub.Application.Common.ICurrentUser { public string Email => "a@x.test"; public int? EmployeeId => null; public int UserId => 1; public bool IsAuthenticated => true; public bool IsInRole(string r) => false; public bool Can(string p) => true; }
+    [Fact] public async Task DefaultsAreExplicit_ChangesKeepDatedHistory_AndOneTenantNeverSeesAnothers()
+    {
+        Assert.Equal("Africa/Cairo", SettingsService.Defaults["org.timeZone"]); Assert.Equal("EGP", SettingsService.Defaults["org.currency"]);
+        var c = new SqliteConnection("Data Source=:memory:"); await c.OpenAsync(); var ctx = new MutableTenantContext();
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(c).Options, ctx); await db.Database.EnsureCreatedAsync(); await SeedData.SeedAccessAndWorkflowsAsync(db);
+        var staff = new FixedTenantContext(TenantIds.Default, true);
+        var prov = new TenantAdminService(db, staff, new TenantProvisioner(db, ctx));
+        var a = await prov.CreateAsync("Co A", "aa", "a@aa.test", "Passw0rdX", "staff@platform.test", "test tenant"); var b = await prov.CreateAsync("Co B", "bb", "b@bb.test", "Passw0rdX", "staff@platform.test", "test tenant");
+        var u = new U(); var svc = new SettingsService(db, u, new PeopleHub.Application.Common.AuditService(db, u, new PeopleHub.Application.Common.AppClock(TimeProvider.System)), ctx);
+        ctx.Override = a;
+        await Assert.ThrowsAsync<DomainException>(() => svc.SaveAsync(new() { ["org.timeZone"] = "Not/AZone" }));
+        await Assert.ThrowsAsync<DomainException>(() => svc.SaveAsync(new() { ["org.currency"] = "usd" }));
+        await svc.SaveAsync(new() { ["org.currency"] = "USD" }, new DateTime(2026, 7, 1));
+        await svc.SaveAsync(new() { ["org.currency"] = "SAR" }, new DateTime(2026, 10, 1));
+        Assert.Equal("EGP", await svc.ValueOnAsync("org.currency", new DateTime(2026, 6, 30)));
+        Assert.Equal("USD", await svc.ValueOnAsync("org.currency", new DateTime(2026, 8, 1)));
+        Assert.Equal("SAR", await svc.ValueOnAsync("org.currency", new DateTime(2026, 11, 1)));
+        Assert.Equal(2, (await svc.HistoryAsync()).Count);
+        ctx.Override = b;
+        Assert.Empty(await svc.HistoryAsync());
+        Assert.Equal("EGP", SettingsService.Defaults["org.currency"]);
+    }
+}

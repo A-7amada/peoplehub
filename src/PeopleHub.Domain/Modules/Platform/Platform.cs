@@ -1,5 +1,8 @@
 namespace PeopleHub.Domain.Entities;
 
+/// <summary>US-PH1-004: one row per change of a setting that can affect historical calculations (time zone, currency). Append-only; EffectiveFrom says from which date the new value applies.</summary>
+public class SettingChange { public int Id { get; set; } public string Key { get; set; } = ""; public string OldValue { get; set; } = ""; public string NewValue { get; set; } = ""; public DateTime EffectiveFrom { get; set; } public string ChangedBy { get; set; } = ""; public DateTime At { get; set; } }
+
 public class AppSetting { public int Id { get; set; } public string Key { get; set; } = ""; public string Value { get; set; } = ""; }
 
 /// <summary>A raw punch read from the attendance device. DeviceUserId is the employee code enrolled on the machine.</summary>

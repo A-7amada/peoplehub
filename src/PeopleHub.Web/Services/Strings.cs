@@ -21,6 +21,7 @@ public partial class Loc
         A("emp.rehireHint","Old records stay. A second HR Manager must approve.","السجلات القديمة تبقى كما هي. يلزم اعتماد مدير موارد بشرية ثاني.");
         A("err.payrollDistinct","Strict separation is on: the HR reviewer, the Finance approver and the finalizer must be different people.","الفصل الصارم مفعل: يجب أن يكون مراجع الموارد البشرية ومعتمد المالية ومنفذ الإقفال أشخاصا مختلفين.");
         A("err.payrollSelfFinance","The payroll preparer cannot approve the run at the Finance step.","معد دورة المرتبات لا يمكنه اعتمادها في خطوة المالية.");
+        A("err.badOrgSetting","Time zone must be a valid IANA name and currency a 3-letter uppercase code.","المنطقة الزمنية يجب أن تكون اسم IANA صحيحا والعملة رمزا من 3 أحرف كبيرة.");
         A("err.badAuthSetting","Sign-in limits are out of range (failures 3-20, minutes 1-1440, requests per minute 3-120).","حدود تسجيل الدخول خارج النطاق (المحاولات 3-20، الدقائق 1-1440، الطلبات في الدقيقة 3-120).");
         A("err.payrollSelfFinal","The payroll creator cannot be the final approver.","منشئ دورة المرتبات لا يمكنه اعتمادها نهائيا.");
         A("err.payrollImmutable","Final payroll is immutable. Record a reasoned adjustment in a later period.","دورة المرتبات النهائية لا تعدل. سجل التصحيح بسبب موثق في فترة لاحقة.");
