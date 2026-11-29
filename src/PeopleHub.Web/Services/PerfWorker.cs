@@ -22,12 +22,12 @@ public class PerfWorker(IServiceScopeFactory scopes, ILogger<PerfWorker> log) : 
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         (string Name,Func<IServiceProvider,Task> Run)[] jobs=[
-            ("DocumentExpiry",JobTracker.Track(scopes,"DocumentExpiry",sp=>sp.GetRequiredService<EmployeeDocuments>().AlertAsync())),
-            ("TrainingExpiry",JobTracker.Track(scopes,"TrainingExpiry",sp=>sp.GetRequiredService<TrainingExpiry>().AlertAsync())),
-            ("ApprovalReminders",JobTracker.Track(scopes,"ApprovalReminders",sp=>sp.GetRequiredService<ApprovalReminders>().RunAsync())),
-            ("EmploymentSchedule",JobTracker.Track(scopes,"EmploymentSchedule",sp=>sp.GetRequiredService<EmploymentTimeline>().ApplyDueAsync())),
+            ("DocumentExpiry",JobTracker.Track(scopes,"DocumentExpiry",TenantJobs.PerTenant(scopes,sp=>sp.GetRequiredService<EmployeeDocuments>().AlertAsync()))),
+            ("TrainingExpiry",JobTracker.Track(scopes,"TrainingExpiry",TenantJobs.PerTenant(scopes,sp=>sp.GetRequiredService<TrainingExpiry>().AlertAsync()))),
+            ("ApprovalReminders",JobTracker.Track(scopes,"ApprovalReminders",TenantJobs.PerTenant(scopes,sp=>sp.GetRequiredService<ApprovalReminders>().RunAsync()))),
+            ("EmploymentSchedule",JobTracker.Track(scopes,"EmploymentSchedule",TenantJobs.PerTenant(scopes,sp=>sp.GetRequiredService<EmploymentTimeline>().ApplyDueAsync()))),
             ("UsageMetering",JobTracker.Track(scopes,"UsageMetering",sp=>sp.GetRequiredService<PeopleHub.Infrastructure.Persistence.SubscriptionAdminService>().RecordCurrentMonthAsync(sp.GetRequiredService<PeopleHub.Application.Common.AppClock>().Today))),
-            ("PerformanceMaintenance",JobTracker.Track(scopes,"PerformanceMaintenance",sp=>sp.GetRequiredService<PerfService>().MaintainAsync()))];
+            ("PerformanceMaintenance",JobTracker.Track(scopes,"PerformanceMaintenance",TenantJobs.PerTenant(scopes,sp=>sp.GetRequiredService<PerfService>().MaintainAsync())))];
         while (!stop.IsCancellationRequested)
         {
             await RunJobsAsync(scopes,jobs,(name,ex)=>log.LogWarning(ex,"Maintenance job {Job} deferred",name),stop);

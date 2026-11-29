@@ -24,6 +24,7 @@ using PeopleHub.Application.Modules.Talent;
 using PeopleHub.Domain.Interfaces;
 using PeopleHub.Infrastructure.Persistence;
 using PeopleHub.Web.Services;
+using PeopleHub.Web.Composition;
 
 var builder = WebApplication.CreateBuilder(args);
 var dbPath = builder.Configuration["DB_PATH"] ?? "peoplehub.db";
@@ -50,64 +51,77 @@ builder.Services.AddScoped<PeopleHub.Application.Common.Caching.ICache>(sp => ne
 builder.Services.AddScoped<AccessScope>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<NotificationService>();
-builder.Services.AddScoped<IntegrationOutbox>();
-builder.Services.AddScoped<ScheduledJobs>();
-builder.Services.AddScoped<OperationsProjection>();
+
+
+
 builder.Services.AddScoped<PeopleHub.Application.Common.Tenancy.ITenantOverride>(sp => sp.GetRequiredService<HttpTenantContext>());
 builder.Services.AddScoped<PeopleHub.Application.Common.Tenancy.ITenantProvisioner, PeopleHub.Infrastructure.Persistence.TenantProvisioner>();
 builder.Services.AddScoped<PeopleHub.Infrastructure.Persistence.TenantAdminService>();
 builder.Services.AddScoped<PeopleHub.Infrastructure.Persistence.SubscriptionAdminService>();
 builder.Services.AddScoped<PeopleHub.Infrastructure.Persistence.PlatformAuthService>();
-builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<OrgService>();
-builder.Services.AddScoped<GrievanceIntake>();
-builder.Services.AddScoped<EmployeeService>();
-builder.Services.AddScoped<EmployeeImportValidation>();
-builder.Services.AddScoped<EmployeeImportBatches>();
-builder.Services.AddScoped<EmployeeLifecycle>();
-builder.Services.AddScoped<AssetService>();
-builder.Services.AddScoped<TrainingEvidence>();
-builder.Services.AddScoped<TrainingExpiry>();
-builder.Services.AddScoped<ApprovalReminders>();
-builder.Services.AddScoped<BenefitService>();
-builder.Services.AddScoped<EmployeeRelations>();
-builder.Services.AddScoped<RecruitmentInterviews>();
-builder.Services.AddScoped<RecruitmentFiles>();
-builder.Services.AddScoped<RecruitmentOffers>();
-builder.Services.AddScoped<HolidayService>();
-builder.Services.AddScoped<SessionService>();
-builder.Services.AddScoped<AttendanceExceptions>();
-builder.Services.AddScoped<RehireService>();
-builder.Services.AddScoped<LetterService>();
-builder.Services.AddScoped<PeopleHub.Application.Modules.Leave.LeavePolicyService>();
-builder.Services.AddScoped<EmployeeDocuments>();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 builder.Services.AddScoped<ShiftSchedule>();
-builder.Services.AddScoped<EmploymentTimeline>();
-builder.Services.AddScoped<AttendanceService>();
-builder.Services.AddScoped<LeaveService>();
-builder.Services.AddScoped<LeaveCalendar>();
-builder.Services.AddScoped<ApprovalService>();
-builder.Services.AddScoped<PayrollService>();
-builder.Services.AddScoped<PayrollJournals>();
-builder.Services.AddScoped<PayrollAdjustments>();
-builder.Services.AddScoped<PayrollAnomalies>();
-builder.Services.AddScoped<RetentionReview>();
-builder.Services.AddScoped<LeaveEncashments>();
-builder.Services.AddScoped<PeopleHub.Application.Modules.Employees.ProfileChanges>();
-builder.Services.AddScoped<LeaveBalanceTools>();
-builder.Services.AddScoped<HeadcountPlan>();
-builder.Services.AddScoped<SalaryStructures>();
-builder.Services.AddScoped<PeopleHub.Application.Modules.Talent.SkillsInventory>();
-builder.Services.AddScoped<PeopleHub.Application.Modules.Operations.IntegrationRegistry>();
-builder.Services.AddScoped<PeopleHub.Application.Modules.Requests.WorkflowDrafts>();
-builder.Services.AddScoped<PeopleHub.Application.Modules.Benefits.BenefitClaims>();
-builder.Services.AddScoped<BankReconciliation>();
-builder.Services.AddScoped<WorkflowService>();
-builder.Services.AddScoped<AttachmentService>();
-builder.Services.AddScoped<DelegationService>();
-builder.Services.AddScoped<AdminService>();
-builder.Services.AddScoped<ReportService>();
-builder.Services.AddScoped<SettingsService>(); builder.Services.AddScoped<DeviceService>(); builder.Services.AddScoped<EmailService>(); builder.Services.AddScoped<AccountService>(); builder.Services.AddScoped<TalentService>(); builder.Services.AddScoped<PerfService>(); builder.Services.AddScoped<ReportBuilderService>();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      
+builder.Services.AddAttendanceModule();
+builder.Services.AddBenefitsModule();
+builder.Services.AddEmployeesModule();
+builder.Services.AddIdentityModule();
+builder.Services.AddLeaveModule();
+builder.Services.AddOperationsModule();
+builder.Services.AddOrganizationModule();
+builder.Services.AddPayrollModule();
+builder.Services.AddPlatformModule();
+builder.Services.AddRelationsModule();
+builder.Services.AddReportingModule();
+builder.Services.AddRequestsModule();
+builder.Services.AddTalentModule();
 var protection = builder.Services.AddDataProtection().SetApplicationName("PeopleHub");
 builder.Services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>().Configure<IServiceProvider>((o, sp) => { if (sp.GetService<Microsoft.AspNetCore.DataProtection.Repositories.IXmlRepository>() is { } repo) o.XmlRepository = repo; });
 if (!string.IsNullOrWhiteSpace(pg) && builder.Configuration["DATA_PROTECTION_SECRET"] is string { Length: >= 16 } dpSecret)
