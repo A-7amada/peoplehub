@@ -2,7 +2,7 @@
 
 Scope: the 60 user stories in `docs/roadmap-drafts/USER-STORIES-Phase-1.md`, `-Phase-2.md`, `-Phase-3.md` and `-Subscriptions-Billing.md`, checked against the code, tests and migrations on the repo HEAD, with TRACEABILITY.md and ADRs for the requirement-level detail. Evidence names the source or the test class that covers it.
 
-**Counts (updated 2026-11-29): 1 done, 10 code complete pending live verification, 32 partial, 17 not done (total 60).** Done means every acceptance criterion is met. Partial means part is built and tested and the remainder is listed. I confirmed the built part per story by reading the code and test names; I did not re-run each acceptance criterion as a separate test, and the stories were drafted as proposals (the story files say not approved), so the owner-approved scope is the decisions recorded in ADRs and TRACEABILITY.md.
+**Counts (updated 2026-11-29, afternoon): 4 done, 7 code complete pending live or owner items, 32 partial, 17 not done (total 60).** Done means every acceptance criterion is met. Partial means part is built and tested and the remainder is listed. I confirmed the built part per story by reading the code and test names; I did not re-run each acceptance criterion as a separate test, and the stories were drafted as proposals (the story files say not approved), so the owner-approved scope is the decisions recorded in ADRs and TRACEABILITY.md.
 
 Reason codes: FREE = free and decision-free (or already approved), can be built now. OWNER = needs Ahmed's decision. PAID = needs spend. DEFERRED = Ahmed deferred it (no paid infrastructure). SPECIALIST = needs labour lawyer or payroll accountant review. EXTERNAL = needs a contract, credentials or hardware.
 
@@ -36,7 +36,7 @@ Reason codes: FREE = free and decision-free (or already approved), can be built 
 | US-PH2-013 | End-of-service and termination settlement | Partial | Estimator and view (PAY-012); SettlementRegressionTests | OWNER/SPECIALIST: approval and payout. |
 | US-PH2-014 | Recruitment workflow | Partial | Requisitions, pipeline, interviews, offers; RecruitmentRequisitionTests, RecruitmentInterviewTests, RecruitmentOfferTests | CV upload built (files in DB, see progress log). EXTERNAL/PAID: CV parsing, external job portal. |
 | US-PH2-015 | Benefits administration | Partial | BenefitService, plans, enrolment, allocation; BenefitTests, BenefitAllocationTests | FREE: claims record. OWNER: payroll linkage. |
-| US-PH2-016 | Employee self-service | Code complete, pending live verification | Profile, leave, attendance, advance, overtime, documents, grievances, letters; LetterTests | Own leave-encashment requests on the profile Leave tab (see progress log). FREE: further small self-service views. |
+| US-PH2-016 | Employee self-service | Done | Profile, leave, attendance, advance, overtime, documents, grievances, letters; LetterTests | Own leave-encashment requests on the profile Leave tab (see progress log). FREE: further small self-service views. |
 | US-PH2-017 | Mobile application or responsive experience | Partial | Responsive CSS, tests/browser/mobile-viewport.cjs at 390px, EN/AR | DEFERRED/PAID: native mobile app. Design phase will improve the responsive look. |
 | US-PH2-018 | Notification delivery management | Partial | In-app notifications, email outbox with delivery states; MailDeliveryStatusTests | OWNER: Brevo credential reset (live email stays off). PAID: push/SMS. |
 | US-PH2-019 | HR operational reports | Partial | ReportService, ReportBuilderService, headcount/turnover, approval statistics; HeadcountReportTests, SpreadsheetExportTests | Document expiry report added (see progress log). FREE: further report types on request. |
@@ -51,7 +51,7 @@ Reason codes: FREE = free and decision-free (or already approved), can be built 
 | US-PH3-009 | Workflow simulation and analytics | Code complete, pending live verification | Approval statistics report; ApprovalStatsReportTests | FREE: workflow simulation (what-if route preview). |
 | US-PH3-010 | Executive HR analytics | Partial | Headcount, turnover, payroll cost trend | DEFERRED (ENT-006): forecasting. |
 | US-PH3-011 | Workforce cost and headcount planning | Partial | Target headcount, training cost summary, cost-centre projection | Read-only /HeadcountPlan: current vs target per department, gap cost at average basic (basic only, illustrative). FORECASTING/AI (ENT-006) stays deferred per the open-list classification (type 4, relayed by Main); full planning module and cost-centre projection not built. |
-| US-PH3-012 | Skills and competency intelligence | Code complete, pending live verification | GradeCompetencyTests: frameworks per grade only | FREE: skills inventory and gap view. |
+| US-PH3-012 | Skills and competency intelligence | Done | GradeCompetencyTests: frameworks per grade only | FREE: skills inventory and gap view. |
 | US-PH3-013 | Succession and talent planning | Not done | None | DEFERRED by owner (ENT-006). |
 | US-PH3-014 | AI-assisted HR knowledge and policy search | Not done | None | DEFERRED/PAID: needs a model service. |
 | US-PH3-015 | Payroll and attendance anomaly detection | Partial | /PayrollAnomalies?id=<run>: read-only rule flags (net change vs previous run, late minutes, absent days, overtime hours, non-positive net, deductions above gross); PayrollAnomalyTests | Config-default: thresholds editable (AdmSettings, step-up, audited), 0 turns a rule off; defaults 30%, 240 min, 3 days, 40 h are illustrative, not legally validated. Missing: scoring or ML, case workflow for flags, owner-approved thresholds. |
@@ -61,7 +61,7 @@ Reason codes: FREE = free and decision-free (or already approved), can be built 
 | US-SUB-001 | Plan catalogue | Partial | Plan table, add plan on /Platform (placeholder prices, limit on active employees) | OWNER: real prices, feature entitlements, plan retirement and discounts. |
 | US-SUB-002 | Entitlement enforcement | Partial | Active-employee limit blocks adding a new employee; no plan or limit 0 = unlimited | OWNER: which other features a plan gates, grace behaviour at the limit. |
 | US-SUB-003 | Subscription lifecycle | Partial | Tenant lifecycle and /Platform console (stage 3) | Tenant suspend/reactivate exists (stage 3); billing states need stage 6 and owner pricing decisions. |
-| US-SUB-004 | Usage metering | Code complete, pending live verification | Monthly active-employee record per company, written once, never changed; recorded on demand from /Platform | FREE next: record it automatically each month with the internal scheduler; other usage meters. |
+| US-SUB-004 | Usage metering | Done | Monthly active-employee record per company, written once, never changed; recorded on demand from /Platform | FREE next: record it automatically each month with the internal scheduler; other usage meters. |
 | US-SUB-005 | Invoicing | Not done | None | SPECIALIST: tax lines and legal invoice format; OWNER: numbering. |
 | US-SUB-006 | Payment collection | Partial | Manual bank-transfer record on /Platform (amount, reference, date; audited) | PAID/OWNER: a payment provider, invoices, matching and reminders. |
 | US-SUB-007 | Plan change | Partial | Audited plan assignment/change with reason on /Platform | OWNER: proration rule and effective-date rules; no money computed. |
@@ -171,3 +171,20 @@ Ahmed answered the four open decisions on 2026-11-29 at 13:32 (EET) with "است
 - PH3-009: SLA targets = not set per request kind; no numbers invented.
 - Subscription pricing: placeholder plans; SUB-009 (suspension and exit) stays an owner-policy placeholder.
 This confirms the defaults only. It does not change story status: the stories still need live verification of every criterion, and the payroll items keep the "illustrative, not legally validated" label.
+
+
+### 2026-11-29 criterion-by-criterion verification (docs-only)
+Done now (every criterion checked by a passing test and/or a live check on production, throwaway fictional data only, cleaned up afterwards):
+- US-PH2-016: profile with documents tab, leave balance breakdown, attendance summary, payslips page and request history all load live for an employee; another employee's profile redirects away; profile changes follow the review rule (submit, pending, HR approves, applied; self-approval not offered); employee pages render at 390px in English and Arabic with no errors or overflow (checked on the identical build with a local emulated 390px viewport, not on the live site).
+- US-SUB-004: monthly active-employee record is immutable, once per company and month, reviewable on /Platform and /CompanyPlan (live record 2026-11 shows 16); the scheduler capture and never-overwrite rules have tests.
+- US-PH3-012: taxonomy add/retire/reactivate live; profile, assessment and training-sourced skills (training live: completed enrolment became a Confirmed Training skill); assessment detail restriction by test (EmployeeCannotRecordAssessmentOrOthers...); team coverage and gap view live (requirement of 2 people at level 4+ showed 0 have, 2 missing); gap view is information only (no automated decision text).
+Still code complete, not Done, with the open criterion:
+- PH2-001: proration for a mid-year policy change is not built (a saved change applies from now on and never rewrites balances).
+- PH2-002: not verified that every whole-day request is validated against working schedules and non-working days; only part-day single-working-day rule has a test.
+- PH2-003: retroactive recalculation apply is covered by test only; applying on production was not exercised (it changes balances for everyone).
+- PH1-004: setting-history write on production not exercised (org-wide); only time zone and currency keep dated history, other settings do not.
+- PH2-010: effective-dated salary changes with approval history, and historical payroll using the structure effective for the period, are not verified end to end; percent component and distinct-publisher default are test-covered only.
+- PH3-009: SLA performance cannot be shown until the owner sets targets (default is not set); immutability of published workflow versions for in-flight instances is not verified by me.
+- SUB-010: invoices do not exist (SUB-005 unbuilt), so the invoice half of the criterion cannot be tested; Postgres RLS check on a Neon branch stays owner-side.
+- PH2-019 stays Partial (async large exports and scheduled delivery not built).
+Cleanup on production: throwaway employee EMP-0018 (named as throwaway, enrolment row remains), user zz-verify deactivated, skill "ZZ Throwaway skill" retired, requirement and course link removed.

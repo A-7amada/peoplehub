@@ -330,7 +330,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 ## US-PH2-016 Employee self-service
 
-- Strict status: Code complete, pending live verification
+- Strict status: Done (all criteria verified 2026-11-29, see audit progress log)
 - Test classes: `ProfileChangeTests` (2)
 - Criteria to prove:
   - Employees can view their profile, permitted documents, leave balances, attendance summary, payslips, and request history.
@@ -498,7 +498,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 ## US-PH3-012 Skills and competency intelligence
 
-- Strict status: Code complete, pending live verification
+- Strict status: Done (all criteria verified 2026-11-29, see audit progress log)
 - Test classes: `SkillsInventoryTests` (5), `GradeCompetencyTests` (4)
 - Criteria to prove:
   - Skills and competency taxonomies are configurable.
@@ -604,7 +604,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 
 ## US-SUB-004 Usage metering
 
-- Strict status: Code complete, pending live verification
+- Strict status: Done (all criteria verified 2026-11-29, see audit progress log)
 - Test classes: `SubscriptionPlanTests` (4)
 - Criteria to prove:
   - Monthly active-employee count per tenant stored as an immutable record that can be reviewed before invoicing.
