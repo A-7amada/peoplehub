@@ -1,5 +1,7 @@
 # Backlog audit: all user stories vs code and tests (2026-11-27)
 
+> **Structure:** from 2026-11-30 all stories are also organised as Epics > Features > Sprints in `BACKLOG-EPICS-FEATURES-SPRINTS.md` (IDs and statuses unchanged). Keep both in step.
+
 Scope: the 60 user stories in `docs/roadmap-drafts/USER-STORIES-Phase-1.md`, `-Phase-2.md`, `-Phase-3.md` and `-Subscriptions-Billing.md`, checked against the code, tests and migrations on the repo HEAD, with TRACEABILITY.md and ADRs for the requirement-level detail. Evidence names the source or the test class that covers it.
 
 **Counts (table-verified 2026-11-29 night): 4 done, 7 code complete pending live or owner items, 40 partial, 9 not done (total 60). The earlier header said 32 partial and 17 not done; the table rows are the source. See STRICT-SPLIT-2026-11-29.md.** Done means every acceptance criterion is met. Partial means part is built and tested and the remainder is listed. I confirmed the built part per story by reading the code and test names; I did not re-run each acceptance criterion as a separate test, and the stories were drafted as proposals (the story files say not approved), so the owner-approved scope is the decisions recorded in ADRs and TRACEABILITY.md.

@@ -83,7 +83,7 @@ Test-case ID format: `TC-NEW-nn-m`. Level: U = unit, I = integration (SQLite tes
 - Test cases: TC-NEW-07-1 I monthly run creates one row per tenant (AC1). TC-NEW-07-2 I rerun adds none (AC1). TC-NEW-07-3 I page content (AC2). TC-NEW-07-4 I "not final" label (AC3). TC-NEW-07-5 I T1 cannot see T2 usage (AC4). TC-NEW-07-6 I over-cap message and grace (AC5).
 
 ## NEW-08 Per-story test-case document
-- Epic E9 Quality and delivery. Feature E9.F1 Traceability. Sprint S6.
+- Epic E9 Employee experience, reporting and delivery quality. Feature E9.F4 Traceability (delivery quality). Sprint S6.
 - Overlaps: US-PH1-013 (release governance), docs/TRACEABILITY.md.
 - Gap analysis: `docs/TEST-CASES-PER-STORY.md` exists (generated). Mapping is story to test class, not criterion to test. Not yet in Epics > Features > Sprints order.
 - Story: As Ahmed, I want each criterion of each story to point to a named test and a last-run result, so that "tested" can be checked.
