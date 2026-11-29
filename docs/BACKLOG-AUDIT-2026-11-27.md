@@ -141,3 +141,6 @@ Presentation only. Full gate on the code tree: 130 classes, 814 tests (813 count
 
 ### Design D6/D7 (dark variants for step/tag/btn-bad, platform layout theme), no story status change
 Presentation only. Full gate on the code tree: 130 classes, 814 tests (813 counted + 1 Postgres line), 0 failed, 812 passed, 1 skipped. 246 renders PASS, platform check PASS, theme toggle PASS. Contrast was judged by eye (no contrast tool); print pages (payslip, letters) stay light; about 200 inline styles remain. This progress-log entry was added after the gate (docs-only).
+
+### Final strict re-audit (2026-11-29), docs-only
+See docs/FINAL-REAUDIT-2026-11-29.md: 1 done, 11 config-default (criteria still open), 22 deferred (paid/external), 7 specialist-label, 8 owner-decision pending, 11 open free work. Main's "implemented, tested with documented cases per story, live" reading is labelled a hypothesis there. No code change; docs-only after the last gate.
