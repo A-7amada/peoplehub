@@ -31,4 +31,35 @@ public class CategoryGraceTests
         await Sch(d).SetGraceAsync(EmploymentType.PartTime, null);Assert.Empty(await Sch(d).GracesAsync());
         Assert.True(await d.Set<AuditLog>().AnyAsync(a => a.Action == "AttendanceGrace"));
     }
+
+    // US-PH2-005: rounding and overtime eligibility (defaults off; illustrative, not legally validated).
+    static DateTime T(int h, int m = 0) => D.AddHours(h).AddMinutes(m);
+    [Fact] public void LateRoundsUpToTheStepAfterGrace() => Assert.Equal(15, AttendanceCalculator.Calculate(S(), D, T(9, 22), T(17), null, new AttendanceRules(RoundLateUpTo: 15)).LateMinutes);
+    [Fact] public void LateInsideGraceIsNeverRoundedUp() => Assert.Equal(0, AttendanceCalculator.Calculate(S(), D, T(9, 8), T(17), null, new AttendanceRules(RoundLateUpTo: 15)).LateMinutes);
+    [Fact] public void OvertimeRoundsDownToTheStep() => Assert.Equal(60, AttendanceCalculator.Calculate(S(), D, T(9), T(18, 50), null, new AttendanceRules(RoundOvertimeDownTo: 30)).OvertimeMinutes);
+    [Fact] public void OvertimeThresholdReplacesTheDefault()
+    {
+        Assert.Equal(40, AttendanceCalculator.Calculate(S(), D, T(9), T(17, 40)).OvertimeMinutes);
+        Assert.Equal(0, AttendanceCalculator.Calculate(S(), D, T(9), T(17, 40), null, new AttendanceRules(OvertimeThresholdMinutes: 60)).OvertimeMinutes);
+    }
+    [Fact] public void IneligibleTypeGetsNoOvertime() => Assert.Equal(0, AttendanceCalculator.Calculate(S(), D, T(9), T(19), null, new AttendanceRules(OvertimeEligible: false)).OvertimeMinutes);
+    [Fact] public void DefaultRulesChangeNothing()
+    {
+        var plain = AttendanceCalculator.Calculate(S(), D, T(9, 22), T(18, 20)); var withDefaults = AttendanceCalculator.Calculate(S(), D, T(9, 22), T(18, 20), null, new AttendanceRules());
+        Assert.Equal(plain, withDefaults);
+    }
+    [Fact] public async Task RulesNeedGrantValidateRoundTripAndAreAudited()
+    {
+        await using var d = await Db();
+        await Assert.ThrowsAsync<DomainException>(() => Sch(d, false).SetRuleAsync(EmploymentType.PartTime, "RoundLate", "15"));
+        await Assert.ThrowsAsync<DomainException>(() => Sch(d).SetRuleAsync(EmploymentType.PartTime, "RoundLate", "61"));
+        await Assert.ThrowsAsync<DomainException>(() => Sch(d).SetRuleAsync(EmploymentType.PartTime, "OvertimeEligible", "maybe"));
+        await Assert.ThrowsAsync<DomainException>(() => Sch(d).SetRuleAsync(EmploymentType.PartTime, "Bogus", "1"));
+        var none = await Sch(d).RulesAsync(EmploymentType.PartTime); Assert.Null(none.Grace); Assert.Equal(0, none.RoundLateUpTo); Assert.True(none.OvertimeEligible);
+        await Sch(d).SetRuleAsync(EmploymentType.PartTime, "RoundLate", "15"); await Sch(d).SetRuleAsync(EmploymentType.PartTime, "OvertimeEligible", "false"); await Sch(d).SetGraceAsync(EmploymentType.PartTime, 5);
+        var r = await Sch(d).RulesAsync(EmploymentType.PartTime); Assert.Equal(15, r.RoundLateUpTo); Assert.False(r.OvertimeEligible); Assert.Equal(5, r.Grace);
+        var other = await Sch(d).RulesAsync(EmploymentType.FullTime); Assert.Equal(0, other.RoundLateUpTo); Assert.True(other.OvertimeEligible);
+        await Sch(d).SetRuleAsync(EmploymentType.PartTime, "RoundLate", ""); Assert.Equal(0, (await Sch(d).RulesAsync(EmploymentType.PartTime)).RoundLateUpTo);
+        Assert.True(await d.Set<AuditLog>().AnyAsync(a => a.Action == "AttendanceRule"));
+    }
 }

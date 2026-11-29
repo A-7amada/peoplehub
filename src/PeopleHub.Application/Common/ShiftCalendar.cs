@@ -11,6 +11,24 @@ public static class ShiftCalendar
   var rows=await repo.ToListAsync(repo.Query<AppSetting>().Where(x=>x.Key.StartsWith("Attendance.Grace.")));var map=new Dictionary<EmploymentType,int>();
   foreach(var t in Enum.GetValues<EmploymentType>())if(int.TryParse(rows.FirstOrDefault(x=>x.Key=="Attendance.Grace."+t)?.Value,out var g)&&g>=0&&g<=240)map[t]=g;return map;
  }
+ // US-PH2-005 rounding and overtime eligibility, same storage style: AppSetting "Attendance.RoundLate|RoundOvertime|OvertimeThreshold|OvertimeEligible.<EmploymentType>". Defaults: off / eligible.
+ public static readonly string[] RuleFields=["RoundLate","RoundOvertime","OvertimeThreshold","OvertimeEligible"];
+ public static async Task<AttendanceRules> RulesAsync(IRepository repo,EmploymentType t)
+ {
+  var rows=await repo.ToListAsync(repo.Query<AppSetting>().Where(x=>x.Key.StartsWith("Attendance.")&&x.Key.EndsWith("."+t)));
+  string? V(string f)=>rows.FirstOrDefault(x=>x.Key=="Attendance."+f+"."+t)?.Value;
+  int? I(string f,int max)=>int.TryParse(V(f),out var n)&&n>=0&&n<=max?n:null;
+  return new AttendanceRules(await GraceAsync(repo,t),I("RoundLate",60)??0,I("RoundOvertime",60)??0,V("OvertimeEligible")!="false",I("OvertimeThreshold",240));
+ }
+ public static async Task SetRuleAsync(IRepository repo,ICurrentUser me,AuditService audit,EmploymentType t,string field,string? value)
+ {
+  if(!me.Can(Perm.OrgManage))throw new DomainException("err.forbidden");if(!RuleFields.Contains(field))throw new DomainException("err.required");
+  value=string.IsNullOrWhiteSpace(value)?"":value.Trim();
+  if(field=="OvertimeEligible"){if(value is not("" or "true" or "false"))throw new DomainException("err.required");}
+  else if(value!=""&&!(int.TryParse(value,out var n)&&n>=0&&n<=(field=="OvertimeThreshold"?240:60)))throw new DomainException("err.required");
+  var key="Attendance."+field+"."+t;var v=await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==key));if(v==null){v=new(){Key=key};repo.Add(v);}
+  v.Value=value;audit.Log("AttendanceRule","EmploymentType",t.ToString(),$"{field} = {(value==""?"default":value)} for {t} (illustrative policy, not legally validated)");await repo.SaveAsync();
+ }
  public static async Task<int?> GraceAsync(IRepository repo,EmploymentType t){var m=await GracesAsync(repo);return m.TryGetValue(t,out var g)?g:null;}
  public static async Task SetGraceAsync(IRepository repo,ICurrentUser me,AuditService audit,EmploymentType t,int? minutes)
  {
@@ -49,6 +67,8 @@ public class ShiftSchedule(IRepository repo,ICurrentUser me,AppClock clock,Audit
   employee.LeaveRequestStamp=Guid.NewGuid().ToString("N");audit.Log("RotateShifts","Employee",employeeId,$"{from:yyyy-MM-dd} to {to:yyyy-MM-dd}, calendar-day pattern {string.Join(',',sequence)}: {reason.Trim()}");await repo.SaveAsync();
  });
  public Task<Dictionary<EmploymentType,int>> GracesAsync()=>ShiftCalendar.GracesAsync(repo);
+ public Task<AttendanceRules> RulesAsync(EmploymentType type)=>ShiftCalendar.RulesAsync(repo,type);
+ public Task SetRuleAsync(EmploymentType type,string field,string? value)=>ShiftCalendar.SetRuleAsync(repo,me,audit,type,field,value);
  public Task SetGraceAsync(EmploymentType type,int? minutes)=>ShiftCalendar.SetGraceAsync(repo,me,audit,type,minutes);
  public Task AddShiftAsync(string name,string? nameAr,TimeSpan start,TimeSpan end,int grace,int maxLate,bool flexible=false,TimeSpan? latestStart=null,int? requiredMinutes=null)=>repo.AtomicAsync(async()=>
  {

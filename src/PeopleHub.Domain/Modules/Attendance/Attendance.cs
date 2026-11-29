@@ -22,6 +22,10 @@ public class Shift
 
 public record AttendanceResult(int LateMinutes, int EarlyLeaveMinutes, int WorkedMinutes, int OvertimeMinutes, AttendanceStatus Status);
 
+/// <summary>US-PH2-005 attendance policy per employment type. Every value defaults to "off" so behaviour is unchanged until HR sets it. Illustrative, not legally validated.
+/// RoundLateUpTo: late minutes (after grace) round up to this step. RoundOvertimeDownTo: overtime minutes round down to this step. OvertimeEligible=false: no overtime is derived for the type.</summary>
+public record AttendanceRules(int? Grace = null, int RoundLateUpTo = 0, int RoundOvertimeDownTo = 0, bool OvertimeEligible = true, int? OvertimeThresholdMinutes = null);
+
 public static class AttendanceCalculator
 {
     public const int OvertimeThresholdMinutes = 30;
@@ -37,8 +41,9 @@ public static class AttendanceCalculator
         return n;
     }
 
-    public static AttendanceResult Calculate(Shift shift, DateTime date, DateTime? checkIn, DateTime? checkOut, int? graceOverride = null)
+    public static AttendanceResult Calculate(Shift shift, DateTime date, DateTime? checkIn, DateTime? checkOut, int? graceOverride = null, AttendanceRules? rules = null)
     {
+        graceOverride ??= rules?.Grace;
         if (checkIn is null) return new(0, 0, 0, 0, AttendanceStatus.Absent);
         var start = date.Date + shift.Start;
         var end = date.Date + shift.End;
@@ -47,6 +52,7 @@ public static class AttendanceCalculator
         if(shift.Flexible){if(shift.LatestStart==null||shift.RequiredMinutes is not >0||shift.LatestStart<shift.Start||shift.LatestStart.Value.TotalMinutes+shift.RequiredMinutes>1440||shift.IsNight)throw new DomainException("err.required");var latest=date.Date+shift.LatestStart.Value;end=(checkIn.Value<start?start:checkIn.Value).AddMinutes(shift.RequiredMinutes.Value);start=latest;}
         var late = (int)Math.Max(0, Math.Floor((checkIn.Value - start).TotalMinutes));
         if (late <= (graceOverride ?? shift.GraceMinutes)) late = 0;
+        else if (rules is { RoundLateUpTo: > 1 }) late = (int)(Math.Ceiling(late / (double)rules.RoundLateUpTo) * rules.RoundLateUpTo);
         if (late > shift.MaxLateMinutes) return new(late, 0, 0, 0, AttendanceStatus.Absent);
 
         var early = 0; var worked = 0; var overtime = 0;
@@ -56,7 +62,9 @@ public static class AttendanceCalculator
             worked = (int)(co - checkIn.Value).TotalMinutes;
             early = (int)Math.Max(0, Math.Floor((end - co).TotalMinutes));
             var extra = (int)Math.Max(0, Math.Floor((co - end).TotalMinutes));
-            overtime = extra >= OvertimeThresholdMinutes ? extra : 0;
+            overtime = extra >= (rules?.OvertimeThresholdMinutes ?? OvertimeThresholdMinutes) ? extra : 0;
+            if (rules is { RoundOvertimeDownTo: > 1 }) overtime = overtime / rules.RoundOvertimeDownTo * rules.RoundOvertimeDownTo;
+            if (rules is { OvertimeEligible: false }) overtime = 0;
         }
         return new(late, early, worked, overtime, late > 0 ? AttendanceStatus.Late : AttendanceStatus.Present);
     }
@@ -79,9 +87,9 @@ public class AttendanceRecord
     public bool IsExcused { get; set; }
     public string? ExcuseNote { get; set; }
 
-    public void Recompute(Shift shift, int? graceOverride = null)
+    public void Recompute(Shift shift, int? graceOverride = null, AttendanceRules? rules = null)
     {
-        var r = AttendanceCalculator.Calculate(shift, Date, CheckIn, CheckOut, graceOverride);
+        var r = AttendanceCalculator.Calculate(shift, Date, CheckIn, CheckOut, graceOverride, rules);
         LateMinutes = r.LateMinutes; EarlyLeaveMinutes = r.EarlyLeaveMinutes; WorkedMinutes = r.WorkedMinutes;
         OvertimeMinutes = r.OvertimeMinutes; Status = r.Status;
     }
