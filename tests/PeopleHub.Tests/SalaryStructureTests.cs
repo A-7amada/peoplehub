@@ -74,13 +74,12 @@ public class SalaryStructureLifecycleTests
  }
  [Fact]public async Task DistinctPublisherSettingBlocksSelfPublishingWhenOnAndDefaultsOff()
  {
-  Assert.Equal("false",SettingsService.Defaults[SalaryStructures.DistinctPublisherKey]);
   await using var d=await Db();var s=S(d);var grade=(await d.Set<Employee>().SingleAsync(x=>x.Id==6)).JobTitle!.Grade;
   await s.CreateAsync("Fictional self publish",grade,15000,"","Distinct publisher test");var st=await d.Set<SalaryStructure>().SingleAsync();
-  var old=SettingsService.Cache.TryGetValue(SalaryStructures.DistinctPublisherKey,out var o)?o:null;
-  SettingsService.Cache[SalaryStructures.DistinctPublisherKey]="true";
-  try{await Assert.ThrowsAsync<DomainException>(()=>s.PublishAsync(st.Id));Assert.Empty(await d.Set<SalaryStructurePublication>().ToListAsync());}
-  finally{if(old==null)SettingsService.Cache.TryRemove(SalaryStructures.DistinctPublisherKey,out _);else SettingsService.Cache[SalaryStructures.DistinctPublisherKey]=old;}
+  Assert.Equal("false",SettingsService.Defaults["comp.distinctPublisher"]);Assert.Equal("comp.distinctPublisher",SalaryStructures.DistinctPublisherKey);
+  d.Add(new AppSetting{Key=SalaryStructures.DistinctPublisherKey,Value="true"});await d.SaveAsync();
+  await Assert.ThrowsAsync<DomainException>(()=>s.PublishAsync(st.Id));Assert.Empty(await d.Set<SalaryStructurePublication>().ToListAsync());
+  (await d.Set<AppSetting>().SingleAsync(x=>x.Key==SalaryStructures.DistinctPublisherKey)).Value="false";await d.SaveAsync();
   await s.PublishAsync(st.Id);Assert.Single(await d.Set<SalaryStructurePublication>().ToListAsync());
  }
 }

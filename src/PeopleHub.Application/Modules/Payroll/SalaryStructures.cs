@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Security.Cryptography;
 using System.Text;
 using PeopleHub.Application.Common;
-using PeopleHub.Application.Modules.Platform;
 namespace PeopleHub.Application.Modules.Payroll;
 public class SalaryStructures(IRepository repo,ICurrentUser me,AppClock clock,AuditService audit)
 {
@@ -31,7 +30,7 @@ public class SalaryStructures(IRepository repo,ICurrentUser me,AppClock clock,Au
  {
   Need();var s=await repo.FirstOrDefaultAsync(repo.Query<SalaryStructure>().Where(x=>x.Id==structureId))??throw new DomainException("err.notFound");
   if(await repo.AnyAsync(repo.Query<SalaryStructurePublication>().Where(x=>x.StructureId==structureId)))throw new DomainException("err.forbidden");
-  if(SettingsService.Get(DistinctPublisherKey)=="true"&&string.Equals(s.Actor,me.Email,StringComparison.OrdinalIgnoreCase))throw new DomainException("err.forbidden");
+  if((await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==DistinctPublisherKey)))?.Value=="true"&&string.Equals(s.Actor,me.Email,StringComparison.OrdinalIgnoreCase))throw new DomainException("err.forbidden");
   var parts=JsonSerializer.Deserialize<Dictionary<int,decimal>>(s.ComponentsJson)??[];if(OutOfBand(parts,await repo.ToListAsync(repo.Query<SalaryComponent>())).Count>0)throw new DomainException("err.outOfBand");
   repo.Add(new SalaryStructurePublication{StructureId=s.Id,Sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s.ComponentsJson+"|"+s.Basic.ToString(System.Globalization.CultureInfo.InvariantCulture)))),Actor=me.Email,At=clock.UtcNow});audit.Log("Publish","SalaryStructure",s.Id,"Structure published; it can now be applied explicitly; no employee/payroll change");await repo.SaveAsync();
  });
