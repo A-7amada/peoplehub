@@ -188,3 +188,8 @@ Still code complete, not Done, with the open criterion:
 - SUB-010: invoices do not exist (SUB-005 unbuilt), so the invoice half of the criterion cannot be tested; Postgres RLS check on a Neon branch stays owner-side.
 - PH2-019 stays Partial (async large exports and scheduled delivery not built).
 Cleanup on production: throwaway employee EMP-0018 (named as throwaway, enrolment row remains), user zz-verify deactivated, skill "ZZ Throwaway skill" retired, requirement and course link removed.
+
+## Progress log 2026-11-29 (hardening, batch 1 and 2). No story status changed.
+- Batch 1 (live, acea097): cross-tenant reference guard, sync SaveChanges refused, AutoInclude test, proxy headers for rate limiting, module cycles removed with an acyclic architecture test, Data Protection keys persisted encrypted in PostgreSQL (needs DATA_PROTECTION_SECRET).
+- Batch 2: per-tenant background jobs (TenantJobs), one DI extension per module, AppDbContext model configuration split into ModelConfig classes (ModelSnapshotTests proves the model equals the migration snapshot for SQLite and PostgreSQL), a PostgreSQL RLS test that runs in CI only.
+- Limits: the reference guard covers int properties named after a tenant-owned entity only. RLS is verified on a test branch and in CI scratch databases, NOT applied to production (app-side app.tenant_id wiring is not built). MailWorker and BackupWorker are not per-tenant. The weekly restore drill restores a fresh dump, not the encrypted backup artifact. Hardening items are not story criteria.
