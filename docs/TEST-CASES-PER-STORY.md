@@ -241,7 +241,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH2-008 Overtime management
 
 - Strict status: Partial
-- Test classes: `OvertimeRulesTests` (3)
+- Test classes: `OvertimeRulesTests` (5)
 - Criteria to prove:
   - Overtime rules are configurable by tenant and applicable employee group.
   - Overtime can require pre-approval, post-approval, or both according to policy.
@@ -444,7 +444,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH3-007 Workflow service levels and escalation
 
 - Strict status: Partial
-- Test classes: `ApprovalReminderTests` (5)
+- Test classes: `ApprovalReminderTests` (6)
 - Criteria to prove:
   - SLA calendars account for tenant working days, holidays, and time zones.
   - Escalation thresholds and recipients are configurable.
