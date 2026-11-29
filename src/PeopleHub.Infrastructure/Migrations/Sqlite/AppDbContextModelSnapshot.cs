@@ -3580,6 +3580,14 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                     b.Property<int>("CarryExpiryMonths")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("EligibleBranchIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EligibleEmploymentTypes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("Enabled")
                         .HasColumnType("INTEGER");
 
@@ -3589,7 +3597,16 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                     b.Property<int>("LeaveTypeId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("MinGrade")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("PauseWhileOnLeave")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("ProrateFirstYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ProrateOnExit")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Revision")

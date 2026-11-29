@@ -3733,6 +3733,14 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                     b.Property<int>("CarryExpiryMonths")
                         .HasColumnType("integer");
 
+                    b.Property<string>("EligibleBranchIds")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EligibleEmploymentTypes")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean");
 
@@ -3742,7 +3750,16 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                     b.Property<int>("LeaveTypeId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("MinGrade")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("PauseWhileOnLeave")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("ProrateFirstYear")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ProrateOnExit")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Revision")

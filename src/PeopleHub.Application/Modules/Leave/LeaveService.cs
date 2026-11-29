@@ -37,15 +37,18 @@ public class LeaveService(IRepository repo, AccessScope scope, ICurrentUser me, 
         var prev = await repo.ToListAsync(repo.Query<LeaveBalance>().Where(b => b.EmployeeId == employeeId && b.Year == year - 1));
         var policies = await repo.ToListAsync(repo.Query<LeavePolicy>());
         var allTiers = await repo.ToListAsync(repo.Query<LeaveEntitlementTier>());
+        var grade = (await repo.FirstOrDefaultAsync(repo.Query<JobTitle>().Where(j => j.Id == employee.JobTitleId)))?.Grade ?? 0;
+        DateTime? exitAt = employee.IsWorking ? null : (await repo.ToListAsync(repo.Query<StatusHistory>().Where(h => h.EmployeeId == employeeId && (h.To == EmployeeStatus.Resigned || h.To == EmployeeStatus.Terminated || h.To == EmployeeStatus.Retired)))).OrderByDescending(h => h.At).Select(h => (DateTime?)h.At).FirstOrDefault();
+        Func<LeavePolicy?, LeavePolicyRules.Who?> whoOf = p => p == null ? null : new LeavePolicyRules.Who(LeavePolicyRules.GroupEligible(p, (int)employee.EmploymentType, grade, employee.BranchId), exitAt, employee.Status == EmployeeStatus.OnLeave);
         var created = false;
         var addedTypes=new HashSet<int>();
         foreach (var t in types.Where(t => t.DeductsBalance && existing.All(b => b.LeaveTypeId != t.Id)))
         {
             var p = prev.FirstOrDefault(b => b.LeaveTypeId == t.Id);
             var nb = p != null ? LeaveBalance.Rollover(p, t) : new LeaveBalance { EmployeeId = employeeId, LeaveTypeId = t.Id, Year = year, Entitled = t.DefaultDays };
-            var policyDays = LeavePolicyRules.OpeningDays(policies.FirstOrDefault(x => x.LeaveTypeId == t.Id), allTiers.Where(x => x.LeaveTypeId == t.Id).ToList(), t.DefaultDays, employee.HireDate, employee.BirthDate, year);
+            var policyDays = LeavePolicyRules.OpeningDays(policies.FirstOrDefault(x => x.LeaveTypeId == t.Id), allTiers.Where(x => x.LeaveTypeId == t.Id).ToList(), t.DefaultDays, employee.HireDate, employee.BirthDate, year, whoOf(policies.FirstOrDefault(x => x.LeaveTypeId == t.Id)));
             if (policyDays != null) nb.Entitled = policyDays.Value;
-            var accruedOpen = LeavePolicyRules.MonthlyAccrued(policies.FirstOrDefault(x => x.LeaveTypeId == t.Id), allTiers.Where(x => x.LeaveTypeId == t.Id).ToList(), t.DefaultDays, employee.HireDate, employee.BirthDate, AccrualDate(year));
+            var accruedOpen = LeavePolicyRules.MonthlyAccrued(policies.FirstOrDefault(x => x.LeaveTypeId == t.Id), allTiers.Where(x => x.LeaveTypeId == t.Id).ToList(), t.DefaultDays, employee.HireDate, employee.BirthDate, AccrualDate(year), whoOf(policies.FirstOrDefault(x => x.LeaveTypeId == t.Id)));
             if (accruedOpen != null) nb.Entitled = accruedOpen.Value;
             nb.LeaveType = t;
             repo.Add(nb); existing.Add(nb); created = true; addedTypes.Add(t.Id);
@@ -60,7 +63,7 @@ public class LeaveService(IRepository repo, AccessScope scope, ICurrentUser me, 
             var pol = policies.FirstOrDefault(x => x.LeaveTypeId == b.LeaveTypeId);
             var tiers = allTiers.Where(x => x.LeaveTypeId == b.LeaveTypeId).ToList();
             var defDays = types.First(x => x.Id == b.LeaveTypeId).DefaultDays;
-            var acc = LeavePolicyRules.MonthlyAccrued(pol, tiers, defDays, employee.HireDate, employee.BirthDate, AccrualDate(year));
+            var acc = LeavePolicyRules.MonthlyAccrued(pol, tiers, defDays, employee.HireDate, employee.BirthDate, AccrualDate(year), whoOf(pol));
             if (acc != null && acc.Value > b.Entitled) { var d = acc.Value - b.Entitled; b.Entitled = acc.Value; Entry(employeeId, b.LeaveTypeId, year, d, "Accrual", "Monthly accrual (illustrative policy, not legally validated)"); created = true; }
             var lapse = LeavePolicyRules.ExpiredCarry(pol, b.CarriedOver, b.Used, year, clock.Today);
             if (lapse > 0) { b.CarriedOver -= lapse; Entry(employeeId, b.LeaveTypeId, year, -lapse, "Expiry", "Unused carried-over days lapsed (illustrative policy, not legally validated)"); created = true; }

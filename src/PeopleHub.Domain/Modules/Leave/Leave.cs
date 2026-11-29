@@ -31,6 +31,16 @@ public class LeavePolicy
     public bool AllowHalfDay { get; set; } = true;
     public bool AllowHourly { get; set; }
     public int HoursPerDay { get; set; } = 8;
+    /// <summary>US-PH2-001 eligibility. Comma list of EmploymentType numbers (empty = all types).</summary>
+    public string EligibleEmploymentTypes { get; set; } = "";
+    /// <summary>Lowest job-title grade that qualifies (0 = any grade).</summary>
+    public int MinGrade { get; set; }
+    /// <summary>Comma list of branch ids that qualify (empty = all branches).</summary>
+    public string EligibleBranchIds { get; set; } = "";
+    /// <summary>When true, monthly accrual adds nothing while the employee status is OnLeave. Default off.</summary>
+    public bool PauseWhileOnLeave { get; set; }
+    /// <summary>When true, the grant in the exit year is pro rata to the last working month. Default on.</summary>
+    public bool ProrateOnExit { get; set; } = true;
 }
 
 /// <summary>One row of the entitlement table: days granted once the employee reaches the service years, or the age when FromAge is set. The highest matching row wins.</summary>

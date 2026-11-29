@@ -45,8 +45,16 @@ public class AdminController(Loc loc, AdminService admin, WorkflowService flows,
     }
 
     [RequirePerm(Perm.AdmSettings), HttpPost, RequireStepUp]
-    public Task<IActionResult> SaveLeavePolicy(int typeId, bool enabled, int waitingMonths, string accrual, bool prorate, int expiryMonths, bool halfDay, bool hourly, int hoursPerDay, string? tiers)
-        => Do(() => leavePolicies.SaveAsync(typeId, enabled, waitingMonths, accrual, prorate, expiryMonths, halfDay, hourly, hoursPerDay, tiers), "msg.saved", () => RedirectToAction(nameof(LeavePolicies)));
+    public Task<IActionResult> SaveLeavePolicy(int typeId, bool enabled, int waitingMonths, string accrual, bool prorate, int expiryMonths, bool halfDay, bool hourly, int hoursPerDay, string? tiers, string? employmentTypes, int minGrade, string? branchIds, bool pauseOnLeave, bool prorateExit)
+        => Do(() => leavePolicies.SaveAsync(typeId, enabled, waitingMonths, accrual, prorate, expiryMonths, halfDay, hourly, hoursPerDay, tiers, employmentTypes, minGrade, branchIds, pauseOnLeave, prorateExit), "msg.saved", () => RedirectToAction(nameof(LeavePolicies)));
+
+    /// <summary>US-PH2-001: read-only what-if over all working employees with the form values; nothing is saved.</summary>
+    [RequirePerm(Perm.AdmSettings), HttpPost]
+    public async Task<IActionResult> LeavePolicyImpact(int typeId, bool enabled, int waitingMonths, string accrual, bool prorate, string? tiers, string? employmentTypes, int minGrade, string? branchIds, bool prorateExit)
+    {
+        try { return View(await leavePolicies.ImpactAsync(typeId, enabled, waitingMonths, accrual, prorate, tiers, employmentTypes, minGrade, branchIds, prorateExit)); }
+        catch (DomainException ex) { TempData["err"] = L[ex.Message]; return RedirectToAction(nameof(LeavePolicies)); }
+    }
 
     [RequirePerm(Perm.AdmSettings)]
     public IActionResult Operations() => View(ops);

@@ -82,9 +82,9 @@ Finding: the four-type closure is NOT complete. Two extra groups remain: "owner-
 | US-SUB-009 | Suspension and exit | owner-decision pending | Export window and deletion policy owner. |
 | US-SUB-010 | Billing isolation | open: free work not finished | Billing tables platform-only and tested; Postgres RLS verification pending Neon run; no company-facing billing view. |
 
-## Hypothesis check (HYPOTHESIS, not Ahmed's verified words)
+## Definition of done check
 
-Main read Ahmed's garbled voice message as: by the end of the design phase every story is implemented, tested (test cases documented per story) and live on production. This is Main's reading and is labelled a hypothesis. It is used here only as a yardstick.
+Definition of done, as relayed by Main: Ahmed confirmed his own definition ("صح", 23:17 Nov 27): done = implemented, tested with test cases written, and live on production. It is applied strictly here, together with "every acceptance criterion met". (An earlier version of this section called it a hypothesis; Main corrected that on 2026-11-29.)
 
 - Holds fully (strict done, tested, live): 1 of 60 (US-PH1-007).
 - Built and live in part (everything in this repo is deployed from main): the built parts of the Partial stories are live, with tests named in the Evidence column of docs/BACKLOG-AUDIT-2026-11-27.md. The remaining criteria are not implemented.

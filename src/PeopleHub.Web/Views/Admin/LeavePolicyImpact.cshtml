@@ -1,0 +1,10 @@
+@model (PeopleHub.Domain.Entities.LeaveType Type, List<PeopleHub.Application.Modules.Leave.LeavePolicyService.ImpactRow> Rows)
+@using PeopleHub.Web.Services
+@{ ViewData["Title"] = T.IsAr ? "أثر تغيير سياسة الإجازة" : "Leave policy change impact"; Func<string, string, string> X = (en, a) => T.IsAr ? a : en; }
+<div class="page-head"><div><h1>@ViewData["Title"]</h1><div class="sub">@(T.IsAr ? Model.Type.NameAr : Model.Type.Name) · @X("Preview only: the settings were not saved and no balance or transaction changed. Illustrative values, not legally validated.", "معاينة فقط: لم تُحفظ الإعدادات ولم يتغير أي رصيد أو حركة. قيم توضيحية غير معتمدة قانونيًا.")</div></div></div>
+<div class="card"><div class="card-b"><table class="table"><thead><tr><th>@X("Employee", "الموظف")</th><th>@X("Eligible", "مؤهل")</th><th>@X("Entitled now", "الرصيد الحالي")</th><th>@X("Proposed year grant", "منحة السنة المقترحة")</th><th>@X("Proposed accrued to date", "المستحق حتى اليوم")</th><th>@X("Difference", "الفرق")</th></tr></thead><tbody>
+@foreach (var r in Model.Rows)
+{
+ <tr><td>@r.Employee.Code @(T.IsAr ? r.Employee.FullNameAr : r.Employee.FullName)</td><td>@(r.Eligible ? X("yes", "نعم") : X("no", "لا"))</td><td class="num">@(r.CurrentEntitled?.ToString("0.##") ?? "-")</td><td class="num">@r.ProposedGrant.ToString("0.##")</td><td class="num">@r.ProposedAccrued.ToString("0.##")</td><td class="num">@r.Difference.ToString("+0.##;-0.##;0")</td></tr>
+}
+</tbody></table><div class="mt10"><a class="btn btn-sm" href="/Admin/LeavePolicies">@X("Back to policies", "رجوع للسياسات")</a></div></div></div>

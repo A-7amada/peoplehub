@@ -18,11 +18,19 @@
    <div class="field"><label>@X("Hours per day", "ساعات اليوم")</label><input name="hoursPerDay" type="number" min="1" max="24" value="@p.HoursPerDay"></div>
   </div>
   <div class="field"><label>@X("Entitlement tiers (service years, age, days)", "شرائح الاستحقاق (سنوات الخدمة، السن، الأيام)")</label><textarea name="tiers" rows="4" dir="ltr">@tierText</textarea></div>
+ <div class="grid g2">
+   <div class="field"><label>@X("Eligible employment types (0 full time, 1 part time, 2 contractor; empty = all)", "أنواع التوظيف المؤهلة (0 دوام كامل، 1 جزئي، 2 متعاقد؛ فارغ = الكل)")</label><input name="employmentTypes" dir="ltr" value="@p.EligibleEmploymentTypes"></div>
+   <div class="field"><label>@X("Lowest job grade (0 = any)", "أدنى درجة وظيفية (0 = أي)")</label><input name="minGrade" type="number" min="0" max="99" value="@p.MinGrade"></div>
+   <div class="field"><label>@X("Eligible branch ids (comma list; empty = all)", "أرقام الفروع المؤهلة (قائمة؛ فارغ = الكل)")</label><input name="branchIds" dir="ltr" value="@p.EligibleBranchIds"></div>
+  </div>
+  <label class="check"><input type="checkbox" name="pauseOnLeave" value="true" checked="@p.PauseWhileOnLeave"> @X("Pause monthly accrual while the employee is on leave", "إيقاف الاستحقاق الشهري أثناء إجازة الموظف")</label>
+  <label class="check"><input type="checkbox" name="prorateExit" value="true" checked="@p.ProrateOnExit"> @X("Pro rata in the exit year (to the last working month)", "تناسب في سنة الخروج (حتى آخر شهر عمل)")</label>
   <label class="check"><input type="checkbox" name="prorate" value="true" checked="@p.ProrateFirstYear"> @X("Pro rata in the first year", "تناسب في السنة الأولى")</label>
   <label class="check"><input type="checkbox" name="halfDay" value="true" checked="@p.AllowHalfDay"> @X("Allow half days", "السماح بنصف يوم")</label>
   <label class="check"><input type="checkbox" name="hourly" value="true" checked="@p.AllowHourly"> @X("Allow hourly leave", "السماح بإجازة بالساعات")</label>
   <label class="check"><input type="checkbox" name="enabled" value="true" checked="@p.Enabled"> @X("Enabled (drives balances)", "مفعّلة (تحدد الأرصدة)")</label>
-  <div class="mt10"><button class="btn btn-primary">@T["common.save"]</button></div>
+  <div class="faint small mt8">@X("Rules: accrual starts after the waiting period; it pauses only if the pause box is ticked; it ends at the exit date. A saved change applies from now on and never rewrites existing balances.", "القواعد: يبدأ الاستحقاق بعد فترة الانتظار؛ يتوقف مؤقتًا فقط إذا فُعّل الخيار؛ وينتهي بتاريخ الخروج. التغيير المحفوظ يسري من الآن ولا يعيد كتابة الأرصدة الحالية.")</div>
+  <div class="mt10"><button class="btn btn-primary">@T["common.save"]</button> <button class="btn btn-sm" formaction="/Admin/LeavePolicyImpact" formnovalidate>@X("Preview impact on all employees", "معاينة الأثر على كل الموظفين")</button></div>
  </form>
  <form class="mt12" method="get" action="/Admin/LeavePolicies"><input type="hidden" name="typeId" value="@r.Type.Id"><div class="faint small">@X("Preview for an employee code", "معاينة لرقم موظف")</div><input name="code" placeholder="PH-001" dir="ltr" style="max-width:160px"> <button class="btn btn-sm">@X("Preview", "معاينة")</button></form>
  @if (prev != null && (int?)ViewBag.PreviewType == r.Type.Id)
