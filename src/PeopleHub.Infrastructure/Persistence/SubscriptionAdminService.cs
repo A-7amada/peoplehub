@@ -38,9 +38,14 @@ public sealed class SubscriptionAdminService(AppDbContext db, ITenantContext ten
         await db.SaveChangesAsync();
     }
     /// <summary>Records active employees of every Active company for the month. Existing records are never changed, so running it twice is safe. Returns the number written.</summary>
-    public async Task<int> RecordUsageAsync(int year, int month)
+    public async Task<int> RecordUsageAsync(int year, int month) { Guard(); return await RecordCoreAsync(year, month); }
+
+    /// <summary>US-SUB-004 automatic capture for the internal scheduler (no staff sign-in exists there, so no platform guard; it is not reachable from any request). The first run of each month records that month for every Active company; later runs and manual records are never overwritten.</summary>
+    public Task<int> RecordCurrentMonthAsync(DateTime today) => RecordCoreAsync(today.Year, today.Month);
+
+    async Task<int> RecordCoreAsync(int year, int month)
     {
-        Guard(); if (year is < 2000 or > 2100 || month is < 1 or > 12) throw new DomainException("err.required");
+        if (year is < 2000 or > 2100 || month is < 1 or > 12) throw new DomainException("err.required");
         var tenants = await db.Set<Tenant>().AsNoTracking().Where(t => t.Status == "Active").ToListAsync();
         var counts = (await db.Set<Employee>().IgnoreQueryFilters().AsNoTracking().Select(e => new { T = EF.Property<int>(e, "TenantId"), e.Status }).ToListAsync())
             .Where(x => x.Status is EmployeeStatus.Active or EmployeeStatus.OnLeave).GroupBy(x => x.T).ToDictionary(g => g.Key, g => g.Count());

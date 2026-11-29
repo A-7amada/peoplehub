@@ -1,3 +1,4 @@
+using PeopleHub.Application.Common;
 using PeopleHub.Application.Common.Tenancy;
 using PeopleHub.Domain.Entities;
 using PeopleHub.Domain.Interfaces;
@@ -14,5 +15,21 @@ public static class Entitlements
         if (plan == null || plan.MaxActiveEmployees <= 0) return;
         var working = (await repo.ToListAsync(repo.Query<Employee>())).Count(e => e.IsWorking);
         if (working >= plan.MaxActiveEmployees) throw new DomainException("err.planLimit");
+    }
+}
+
+/// <summary>US-SUB-010: what a company may see of its own plan and monthly usage. Reads only rows whose CompanyId is the caller's tenant, so another company's usage or plan can never be returned. No prices and no invoices are shown (none exist).</summary>
+public static class CompanyBillingView
+{
+    public record Usage(int Year, int Month, int ActiveEmployees);
+    public record View(string? PlanName, int MaxActiveEmployees, int ActiveNow, List<Usage> History);
+    public static async Task<View> GetAsync(IRepository repo, ITenantContext tenant, ICurrentUser me)
+    {
+        if (tenant.IsPlatform || !me.Can(Perm.AdmSettings)) throw new DomainException("err.forbidden");
+        var sub = await repo.FirstOrDefaultAsync(repo.Query<CompanySubscription>().Where(x => x.CompanyId == tenant.TenantId));
+        var plan = sub == null ? null : await repo.FirstOrDefaultAsync(repo.Query<Plan>().Where(x => x.Id == sub.PlanId));
+        var now = (await repo.ToListAsync(repo.Query<Employee>())).Count(e => e.IsWorking);
+        var hist = (await repo.ToListAsync(repo.Query<UsageRecord>().Where(u => u.CompanyId == tenant.TenantId).OrderByDescending(u => u.Year).ThenByDescending(u => u.Month))).Take(24).Select(u => new Usage(u.Year, u.Month, u.ActiveEmployees)).ToList();
+        return new(plan?.Name, plan?.MaxActiveEmployees ?? 0, now, hist);
     }
 }

@@ -1,0 +1,12 @@
+@model PeopleHub.Application.Modules.Platform.CompanyBillingView.View
+@{ViewData["Title"]=T.IsAr?"الباقة والاستخدام":"Plan and usage";Func<string,string,string>X=(e,a)=>T.IsAr?a:e;}
+<div class="page-head"><div><h1>@ViewData["Title"]</h1><p class="sub">@X("Your company's plan and the monthly count of active employees. Only your own company's figures appear here.","باقة شركتك والعدد الشهري للموظفين النشطين. تظهر هنا أرقام شركتك فقط.")</p></div><a class="btn" href="/Admin/Settings">@X("Back","رجوع")</a></div>
+<div class="grid g3 mb">
+<div class="card kpi"><div class="lbl">@X("Plan","الباقة")</div><div class="val">@(Model.PlanName ?? X("None (unlimited)","بدون (غير محدود)"))</div></div>
+<div class="card kpi"><div class="lbl">@X("Active employee limit","حد الموظفين النشطين")</div><div class="val">@(Model.MaxActiveEmployees == 0 ? X("Unlimited","غير محدود") : Model.MaxActiveEmployees.ToString())</div></div>
+<div class="card kpi"><div class="lbl">@X("Active employees now","الموظفون النشطون الآن")</div><div class="val">@Model.ActiveNow</div></div>
+</div>
+<div class="card"><div class="card-h"><h2>@X("Monthly usage record","سجل الاستخدام الشهري")</h2></div><div class="card-b"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Month","الشهر")</th><th>@X("Active employees","الموظفون النشطون")</th></tr></thead><tbody>
+@foreach(var u in Model.History){<tr><td>@u.Year-@u.Month.ToString("00")</td><td class="num">@u.ActiveEmployees</td></tr>}
+@if(Model.History.Count==0){<tr><td colspan="2">@X("No usage recorded yet.","لا يوجد استخدام مسجل بعد.")</td></tr>}
+</tbody></table></div><p class="faint small mt10">@X("No prices or invoices are shown: billing is not live. Illustrative.","لا تُعرض أسعار أو فواتير: الفوترة غير مفعّلة. توضيحي.")</p></div></div>

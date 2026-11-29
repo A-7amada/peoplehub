@@ -26,6 +26,7 @@ public class PerfWorker(IServiceScopeFactory scopes, ILogger<PerfWorker> log) : 
             ("TrainingExpiry",JobTracker.Track(scopes,"TrainingExpiry",sp=>sp.GetRequiredService<TrainingExpiry>().AlertAsync())),
             ("ApprovalReminders",JobTracker.Track(scopes,"ApprovalReminders",sp=>sp.GetRequiredService<ApprovalReminders>().RunAsync())),
             ("EmploymentSchedule",JobTracker.Track(scopes,"EmploymentSchedule",sp=>sp.GetRequiredService<EmploymentTimeline>().ApplyDueAsync())),
+            ("UsageMetering",JobTracker.Track(scopes,"UsageMetering",sp=>sp.GetRequiredService<PeopleHub.Infrastructure.Persistence.SubscriptionAdminService>().RecordCurrentMonthAsync(sp.GetRequiredService<PeopleHub.Application.Common.AppClock>().Today))),
             ("PerformanceMaintenance",JobTracker.Track(scopes,"PerformanceMaintenance",sp=>sp.GetRequiredService<PerfService>().MaintainAsync()))];
         while (!stop.IsCancellationRequested)
         {

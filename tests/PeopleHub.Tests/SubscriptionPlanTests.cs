@@ -86,3 +86,28 @@ public class SubscriptionPlanTests
         Assert.Single(await r.Db.Set<PlatformAuditLog>().Where(a => a.Action == "TransferRecorded").ToListAsync());
     }
 }
+
+/// <summary>US-SUB-004 automatic monthly capture and US-SUB-010 company-facing view isolation.</summary>
+public class SubscriptionMeteringAndIsolationTests
+{
+    sealed class U(bool admin) : PeopleHub.Application.Common.ICurrentUser { public string Email => "a@x.test"; public int? EmployeeId => null; public int UserId => 1; public bool IsAuthenticated => true; public bool IsInRole(string r) => false; public bool Can(string p) => admin && p == PeopleHub.Domain.Entities.Perm.AdmSettings; }
+    [Fact] public async Task SchedulerCaptureRecordsOncePerMonthAndNeverOverwrites_AndCompanyViewSeesOnlyItsOwnRows()
+    {
+        var c = new SqliteConnection("Data Source=:memory:"); await c.OpenAsync(); var ctx = new MutableTenantContext();
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(c).Options, ctx); await db.Database.EnsureCreatedAsync(); await SeedData.SeedAccessAndWorkflowsAsync(db);
+        var staff = new FixedTenantContext(TenantIds.Default, true); var subs = new SubscriptionAdminService(db, staff);
+        var prov = new TenantAdminService(db, staff, new TenantProvisioner(db, ctx));
+        var a = await prov.CreateAsync("Co A", "aa", "a@aa.test", "Passw0rdX", "staff@platform.test", "test tenant"); var b = await prov.CreateAsync("Co B", "bb", "b@bb.test", "Passw0rdX", "staff@platform.test", "test tenant");
+        var n1 = await subs.RecordCurrentMonthAsync(new DateTime(2026, 11, 29)); Assert.True(n1 >= 2);
+        Assert.Equal(0, await subs.RecordCurrentMonthAsync(new DateTime(2026, 11, 30))); // same month: nothing new
+        Assert.True(await subs.RecordCurrentMonthAsync(new DateTime(2026, 12, 1)) >= 2); // next month: new rows
+        // company A sees only its own usage rows
+        ctx.Override = a; var repoA = db;
+        var viewA = await CompanyBillingView.GetAsync(repoA, new FixedTenantContext(a), new U(true));
+        Assert.Equal(2, viewA.History.Count);
+        var all = await db.Set<UsageRecord>().ToListAsync(); Assert.Contains(all, x => x.CompanyId == b);
+        Assert.DoesNotContain(all.Where(x => x.CompanyId == a), x => x.CompanyId == b);
+        await Assert.ThrowsAsync<DomainException>(() => CompanyBillingView.GetAsync(repoA, new FixedTenantContext(a), new U(false)));
+        await Assert.ThrowsAsync<DomainException>(() => CompanyBillingView.GetAsync(repoA, staff, new U(true)));
+    }
+}
