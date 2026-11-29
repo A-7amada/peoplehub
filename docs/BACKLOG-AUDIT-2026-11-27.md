@@ -163,3 +163,11 @@ Defaults chosen (all configurable, illustrative, not legally validated, owner ma
 
 ### 2026-11-29 live verification and test mapping (docs-only)
 Deployed commit 0ec1083 (CI green on that SHA). Read-only signed-in check on production as the demo HR admin: the new pages and report keys render with real data (migrations applied), the leave policy impact preview runs and saves nothing, /CompanyPlan shows only the company's own plan and monthly usage (employee role gets Access denied there). Not yet exercised live: write flows, SUB-004 scheduler capture on a live month boundary. Stories stay "code complete, pending live verification" until those are done. TEST-CASES-PER-STORY.md now maps 49 of 60 stories to test classes; 11 are flagged (not built, process-only, or no dedicated class).
+
+### 2026-11-29 owner decision: keep the current defaults (docs-only)
+Ahmed answered the four open decisions on 2026-11-29 at 13:32 (EET) with "استخدم قيم افتراضية" (use default values), replying to the 13:13 list sent via the agent. Recorded from Main's relay and the user's own WhatsApp message (wamid.HBgMMjAxMTE3NzM1NTIzFQIAEhggQUMzNjBCRDg2MkYxQ0IzQkYxOEZBNDYzMjlGNDZCMjcA). Confirmed as kept:
+- PH2-016: review mode = HR reviews each change (ess.profileReview = Review).
+- PH2-010: distinct publisher = off (comp.distinctPublisher = false).
+- PH3-009: SLA targets = not set per request kind; no numbers invented.
+- Subscription pricing: placeholder plans; SUB-009 (suspension and exit) stays an owner-policy placeholder.
+This confirms the defaults only. It does not change story status: the stories still need live verification of every criterion, and the payroll items keep the "illustrative, not legally validated" label.
