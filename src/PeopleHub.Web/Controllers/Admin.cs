@@ -132,7 +132,7 @@ public class AdminController(Loc loc, AdminService admin, WorkflowService flows,
     {
         WorkflowService.Simulation? sim=null;string? error=null;
         if(!string.IsNullOrWhiteSpace(code)){try{sim=await flows.SimulateAsync(kind??"Leave",code,size,escalate);}catch(DomainException ex){error=loc[ex.Message];}}
-        ViewBag.Error=error;ViewBag.Kind=kind??"Leave";ViewBag.Code=code;ViewBag.Size=size;ViewBag.Escalate=escalate;return View(sim);
+        try{ViewBag.Issues=await flows.ValidateAsync();}catch(DomainException){ViewBag.Issues=new List<WorkflowService.Issue>();}ViewBag.Error=error;ViewBag.Kind=kind??"Leave";ViewBag.Code=code;ViewBag.Size=size;ViewBag.Escalate=escalate;return View(sim);
     }
 
     [RequirePerm(Perm.AdmFlows),HttpPost,RequireStepUp]public Task<IActionResult> EscalationPolicy(string kind,int hours)=>Do(()=>flows.SetEscalationHoursAsync(kind,hours),"msg.saved",()=>RedirectToAction(nameof(Workflows)));

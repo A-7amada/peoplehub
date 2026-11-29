@@ -18,3 +18,14 @@
  @if (Model.Blocked.Count > 0) { <p class="flash">@(T.IsAr ? "سيرفض التقديم لأن قائمة المعتمدين لا تكفي في: " : "Submission would be blocked: not enough approvers for ") <bdi dir="ltr">@string.Join(", ", Model.Blocked)</bdi></p> }
 }
 </div></div>
+@{ var issues = ViewBag.Issues as List<WorkflowService.Issue> ?? new(); }
+<div class="card mt18"><div class="card-h"><h2>@(T.IsAr ? "فحص تعريفات المسارات" : "Workflow definition check")</h2></div><div class="card-b">
+@if (issues.Count == 0) { <p>@(T.IsAr ? "لا توجد مشكلات: كل خطوة لها معتمد فعّال ويمكن الوصول إليها." : "No issues: every step has an active approver and can be reached.")</p> }
+else { <table class="tbl"><thead><tr><th>@T["common.type"]</th><th>@(T.IsAr ? "الخطوة" : "Step")</th><th>@(T.IsAr ? "المشكلة" : "Issue")</th></tr></thead><tbody>
+@foreach (var i in issues) { <tr><td>@T["req.kind." + i.Kind]</td><td>@(i.Order == 0 ? "-" : i.Order.ToString())</td><td>@(i.Code switch {
+  "noSteps" => T.IsAr ? "لا توجد خطوات: يُستخدم مسار الموارد البشرية الاحتياطي." : "No steps: the HR fallback route is used.",
+  "unknownRole" => T.IsAr ? "الدور غير موجود." : "The role does not exist.",
+  "noApprover" => T.IsAr ? "لا يوجد مستخدم فعّال بهذا الدور (لا معتمد)." : "No active user holds this role (missing approver).",
+  _ => T.IsAr ? "لا يمكن الوصول للخطوة: الحد أكبر من أقصى حجم للطلب." : "Step can never apply: its threshold is at or above the largest possible request." })</td></tr> }
+</tbody></table> }
+<p class="faint small">@(T.IsAr ? "فحص للقراءة فقط. الخطوات الفردية تُفحص أيضا عند الإضافة." : "Read only. Each step is also checked when it is added.")</p></div></div>

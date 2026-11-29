@@ -56,4 +56,16 @@ public class OperationalReportTests
   var rows = ReportService.RejectionRows(items, acts, 2026, 11);
   Assert.Equal(["Leave", "team coverage", "2"], rows[0].ToArray()); Assert.Equal(["Leave", "(no reason given)", "1"], rows[1].ToArray());
  }
+ [Fact] public void ValidationFindsUnknownRoleMissingApproverUnreachableStepAndEmptyDefinition()
+ {
+  var leave = new WorkflowDefinition { Kind = "Leave", Steps = [
+   new() { Order = 1, Approver = ApproverType.Role, RoleCode = "ghost" },
+   new() { Order = 2, Approver = ApproverType.Role, RoleCode = "hr" },
+   new() { Order = 3, Approver = ApproverType.Role, RoleCode = "boss", Threshold = 400 },
+   new() { Order = 4, Approver = ApproverType.DirectManager } ] };
+  var ot = new WorkflowDefinition { Kind = "Overtime", Steps = [] };
+  var issues = PeopleHub.Application.Modules.Requests.WorkflowService.Validate([leave, ot], new HashSet<string> { "hr", "boss" }, [("Employee", true), ("boss", false)]);
+  Assert.Equal(["Leave:1:unknownRole", "Leave:2:noApprover", "Leave:3:noApprover", "Leave:3:unreachable", "Overtime:0:noSteps"], issues.Select(i => i.Kind + ":" + i.Order + ":" + i.Code).ToArray());
+  Assert.Empty(PeopleHub.Application.Modules.Requests.WorkflowService.Validate([new WorkflowDefinition { Kind = "Advance", Steps = [new() { Order = 1, Approver = ApproverType.Role, RoleCode = "hr" }] }], new HashSet<string> { "hr" }, [("hr", true)]));
+ }
 }

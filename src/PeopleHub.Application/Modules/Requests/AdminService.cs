@@ -112,6 +112,37 @@ public class WorkflowService(IRepository repo, ICurrentUser me, AuditService aud
         var l=await Load(leftHash);var rr=await Load(rightHash);
         return (l.Name,rr.Name,Compare(l.Json,rr.Json));
     }
+    public record Issue(string Kind, int Order, string Code);
+    /// <summary>Largest request size each kind can have (leave days, overtime hours). A step whose threshold is above it can never apply. Advance and correction have no fixed maximum.</summary>
+    public static readonly Dictionary<string, decimal> MaxSize = new() { ["Leave"] = 366, ["Overtime"] = 24 };
+    /// <summary>US-PH3-009 whole-definition validation: role steps naming a role that does not exist or that no active user holds (missing approver), steps no request can reach (threshold above the kind's maximum), and kinds with no steps. Read only.</summary>
+    public static List<Issue> Validate(IEnumerable<WorkflowDefinition> defs, ISet<string> knownRoles, IEnumerable<(string RoleList, bool Active)> users)
+    {
+        var held = users.Where(u => u.Active).SelectMany(u => u.RoleList.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).ToHashSet();
+        var issues = new List<Issue>();
+        foreach (var w in defs)
+        {
+            if (w.Steps.Count == 0) issues.Add(new(w.Kind, 0, "noSteps"));
+            foreach (var st in w.Steps.OrderBy(x => x.Order))
+            {
+                if (st.Approver == ApproverType.Role)
+                {
+                    var codes = (st.RoleCode ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries);
+                    if (codes.Length == 0 || codes.Any(c => !knownRoles.Contains(c))) issues.Add(new(w.Kind, st.Order, "unknownRole"));
+                    else if (st.Rule == ApprovalRule.All ? codes.Any(c => !held.Contains(c)) : codes.All(c => !held.Contains(c))) issues.Add(new(w.Kind, st.Order, "noApprover"));
+                }
+                if (st.Threshold is decimal t && MaxSize.TryGetValue(w.Kind, out var max) && t >= max) issues.Add(new(w.Kind, st.Order, "unreachable"));
+            }
+        }
+        return issues;
+    }
+    public async Task<List<Issue>> ValidateAsync()
+    {
+        Require();
+        var roles = (await repo.ToListAsync(repo.Query<Role>())).Select(r => r.Code).ToHashSet();
+        var users = (await repo.ToListAsync(repo.Query<AppUser>())).Select(u => (u.RoleList, u.IsActive)).ToList();
+        return Validate(await ListAsync(), roles, users);
+    }
     public record Simulation(string Kind,string EmployeeCode,decimal Size,bool Escalated,List<string> Route,List<string> AutoApproved,List<string> Blocked);
     /// <summary>What-if route preview (US-PH3-009). Read-only: creates no request, vote, notification or revision.</summary>
     public async Task<Simulation> SimulateAsync(string kind,string employeeCode,decimal size,bool alwaysEscalate)
