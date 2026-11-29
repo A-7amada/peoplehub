@@ -93,6 +93,7 @@ builder.Services.AddScoped<PayrollAdjustments>();
 builder.Services.AddScoped<PayrollAnomalies>();
 builder.Services.AddScoped<RetentionReview>();
 builder.Services.AddScoped<LeaveEncashments>();
+builder.Services.AddScoped<PeopleHub.Application.Modules.Employees.ProfileChanges>();
 builder.Services.AddScoped<LeaveBalanceTools>();
 builder.Services.AddScoped<HeadcountPlan>();
 builder.Services.AddScoped<SalaryStructures>();

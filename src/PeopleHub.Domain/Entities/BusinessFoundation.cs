@@ -332,3 +332,10 @@ public class SalaryStructureApplication
 {
  public int Id {get;set;}public int EmployeeId {get;set;}public int StructureId {get;set;}public string BeforeJson {get;set;}="";public string AfterJson {get;set;}="";public string Sha256 {get;set;}="";public string Reason {get;set;}="";public string Actor {get;set;}="";public DateTime At {get;set;}
 }
+
+/// <summary>US-PH2-016: an employee's request to change their own contact details. Pending until HR decides, unless the company chose direct mode (then it is recorded as already applied).</summary>
+public class ProfileChangeRequest
+{
+ public int Id {get;set;}public int EmployeeId {get;set;}public string Field {get;set;}="";public string OldValue {get;set;}="";public string NewValue {get;set;}="";
+ public string Status {get;set;}="Pending";public DateTime RequestedAt {get;set;}public string DecidedBy {get;set;}="";public DateTime? DecidedAt {get;set;}public string Note {get;set;}="";
+}
