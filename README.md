@@ -21,7 +21,7 @@ In progress: leave accrual, carry-forward and expiry defaults, configurable (ADR
 
 Not done, and held for owner decisions or spend: OIDC/SSO, mobile GPS capture, Egypt payroll validation by a labour lawyer and payroll accountant (deferred), durable job hosting, staging (held), and paid services. Not verified: Postgres races and load, a real ZKTeco device, live email, real mobile devices, RLS on Neon.
 
-Test status: the full suite runs by class partitions, each test counted once (673 tests in 96 classes on the last full run; 2 are skipped because they need a Postgres server). CI runs on every push.
+Test status: the full suite runs by class partitions, each test counted once (673 tests in 96 classes on the last full run; 2 are skipped because they need a Postgres server). CI runs on every push. Update 2026-11-29: the last full run was 843 tests in 137 classes (842 passed, 1 skipped Postgres test that runs in CI). Ten stories are code complete locally and pending deploy and live verification; see docs/BACKLOG-AUDIT-2026-11-27.md and docs/TEST-CASES-PER-STORY.md.
 
 ## BRD coverage
 

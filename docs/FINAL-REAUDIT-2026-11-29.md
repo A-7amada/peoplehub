@@ -153,3 +153,6 @@ Evidence column per story (from the audit table):
 - US-SUB-008: Tenant lifecycle and /Platform console (stage 3)
 - US-SUB-009: None
 - US-SUB-010: Billing tables are platform-only (not tenant-owned), guarded by platform staff; model checks in TenantAudit and TenantIsolation tests
+
+## Update (2026-11-29, later): open-free stories built
+Ten of the open free stories are now code complete locally (PH2-001/002/003, PH1-004, PH2-010, PH2-016, PH3-009, PH3-012, SUB-004, SUB-010); PH2-019 stays Partial. None is Done until deployed and verified live. Details, defaults and gate evidence: BACKLOG-AUDIT-2026-11-27.md progress log. Test cases: TEST-CASES-PER-STORY.md.
