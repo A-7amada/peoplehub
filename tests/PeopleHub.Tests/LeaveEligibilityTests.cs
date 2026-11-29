@@ -69,3 +69,19 @@ public class LeaveEligibilityTests
   Assert.Equal(balances,await d.Set<LeaveBalance>().CountAsync());Assert.Equal(tx,await d.Set<LeaveTransaction>().CountAsync());
  }
 }
+/// <summary>US-PH2-002 attendance conflict rule.</summary>
+public class LeaveAttendanceConflictTests
+{
+ static AttendanceRecord R(DateTime d,bool checkedIn=true,int worked=480)=>new(){Date=d,CheckIn=checkedIn?d.AddHours(9):null,WorkedMinutes=worked};
+ [Fact]public void WholeDayLeaveOverACheckedInDayConflicts()
+ {
+  Assert.True(LeaveRequest.ConflictsWithAttendance([R(new(2026,12,1))],new(2026,11,30),new(2026,12,2),1));
+  Assert.True(LeaveRequest.ConflictsWithAttendance([R(new(2026,12,1),false,60)],new(2026,12,1),new(2026,12,1),3));
+ }
+ [Fact]public void NoConflictOutsideTheDatesOrWithEmptyRecordsOrForPartDays()
+ {
+  Assert.False(LeaveRequest.ConflictsWithAttendance([R(new(2026,12,5))],new(2026,11,30),new(2026,12,2),1));
+  Assert.False(LeaveRequest.ConflictsWithAttendance([R(new(2026,12,1),false,0)],new(2026,12,1),new(2026,12,1),1));
+  Assert.False(LeaveRequest.ConflictsWithAttendance([R(new(2026,12,1))],new(2026,12,1),new(2026,12,1),0.5m));
+ }
+}

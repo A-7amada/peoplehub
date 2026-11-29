@@ -83,6 +83,8 @@ public class LeaveService(IRepository repo, AccessScope scope, ICurrentUser me, 
         // Part-day units follow an enabled policy only (ADR-0022): without one the type stays whole days.
         var pol = await repo.FirstOrDefaultAsync(repo.Query<LeavePolicy>().Where(x => x.LeaveTypeId == typeId && x.Enabled));
         var req = LeaveRequest.Create(e, type, balance, start, end, reason, document, clock.Today, holidays, partOfDay, hours, pol?.AllowHalfDay == true, pol?.AllowHourly == true, pol?.HoursPerDay ?? 8);
+        var worked = await repo.ToListAsync(repo.Query<AttendanceRecord>().Where(a => a.EmployeeId == e.Id && a.Date >= start.Date && a.Date <= end.Date));
+        if (LeaveRequest.ConflictsWithAttendance(worked, start, end, req.Days)) throw new DomainException("err.attendanceConflict");
         await flows.RouteRequestAsync("Leave",req,e,req.Days,!type.IsPaid);
         var mine = await repo.ToListAsync(repo.Query<LeaveRequest>().Where(l => l.EmployeeId == e.Id));
         if (mine.Any(req.Overlaps)) throw new DomainException("err.overlap");

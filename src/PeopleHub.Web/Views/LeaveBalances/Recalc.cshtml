@@ -1,0 +1,10 @@
+@model (LeaveType Type, List<PeopleHub.Application.Modules.Leave.LeaveBalanceTools.RecalcRow> Rows)
+@{ViewData["Title"]=T.IsAr?"معاينة إعادة الحساب":"Recalculation preview";Func<string,string,string>X=(e,a)=>T.IsAr?a:e;int year=int.Parse(Context.Request.Form["year"].ToString());}
+<div class="page-head"><div><h1>@ViewData["Title"]</h1><p class="sub">@(T.IsAr?Model.Type.NameAr:Model.Type.Name) · @year · @X("Preview only: nothing has been changed.","معاينة فقط: لم يتغير شيء.")</p></div><a class="btn" href="/LeaveBalances">@X("Back","رجوع")</a></div>
+<div class="card mb"><div class="card-b"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Employee","الموظف")</th><th>@X("Entitled now","الرصيد الحالي")</th><th>@X("After recalculation","بعد إعادة الحساب")</th><th></th></tr></thead><tbody>
+@foreach(var r in Model.Rows){<tr><td>@r.Employee.Code @(T.IsAr?r.Employee.FullNameAr:r.Employee.FullName)</td><td class="num">@r.Current.ToString("0.##")</td><td class="num">@r.Target.ToString("0.##")</td><td>@if(r.Skipped){<span class="faint">@X("skipped: below used days","يُتخطى: أقل من المستخدم")</span>}</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="4">@X("Nothing to change.","لا يوجد ما يتغير.")</td></tr>}
+</tbody></table></div></div></div>
+@if(Model.Rows.Any(r=>!r.Skipped)){<div class="card"><div class="card-b"><form method="post" action="/LeaveBalances/Apply" asp-antiforgery="true" class="form-grid"><input type="hidden" name="typeId" value="@Model.Type.Id"><input type="hidden" name="year" value="@year">
+<div class="field"><label>@X("Reason (required)","السبب (مطلوب)")</label><input class="input" name="reason" maxlength="300" required></div>
+<div class="field"><button class="btn btn-primary">@X("Apply recalculation","تطبيق إعادة الحساب")</button></div></form></div></div>}

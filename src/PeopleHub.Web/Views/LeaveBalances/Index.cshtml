@@ -1,0 +1,15 @@
+@model List<PeopleHub.Application.Modules.Leave.LeaveBalanceTools.Expiring>
+@{ViewData["Title"]=T.IsAr?"أرصدة الإجازات: الانتهاء وإعادة الحساب":"Leave balances: expiry and recalculation";Func<string,string,string>X=(e,a)=>T.IsAr?a:e;var types=(List<LeaveType>)ViewBag.Types;int year=ViewBag.Year;int days=ViewBag.Days;}
+<div class="page-head"><div><h1>@ViewData["Title"]</h1><p class="sub">@X("Carried days that will lapse soon, and controlled recalculation after a policy change","الأيام المرحّلة التي ستنتهي قريبًا، وإعادة الحساب المنضبطة بعد تغيير السياسة")</p></div><a class="btn" href="/Leave">@T["nav.leave"]</a></div>
+<div class="card mb"><div class="card-h"><h2>@X("Carried days about to lapse","أيام مرحّلة على وشك الانتهاء")</h2></div><div class="card-b">
+<form method="get" action="/LeaveBalances" class="mb"><label class="faint small">@X("Within days","خلال (أيام)")</label> <input class="input" type="number" name="days" min="1" max="366" value="@days" style="max-width:100px"> <button class="btn btn-sm">@X("Show","عرض")</button></form>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Employee","الموظف")</th><th>@X("Type","النوع")</th><th>@X("Days that lapse","أيام تنتهي")</th><th>@X("Lapses on","تنتهي في")</th><th>@X("Days left","أيام متبقية")</th></tr></thead><tbody>
+@foreach(var r in Model){<tr><td>@r.Employee.Code @(T.IsAr?r.Employee.FullNameAr:r.Employee.FullName)</td><td>@(T.IsAr?r.Type.NameAr:r.Type.Name)</td><td class="num">@r.AtRisk.ToString("0.##")</td><td>@r.ExpiresOn.ToString("yyyy-MM-dd")</td><td class="num">@r.DaysLeft</td></tr>}
+@if(Model.Count==0){<tr><td colspan="5">@X("No carried days lapse in this window.","لا توجد أيام مرحّلة تنتهي في هذه الفترة.")</td></tr>}
+</tbody></table></div></div></div>
+<div class="card"><div class="card-h"><h2>@X("Retroactive recalculation","إعادة حساب بأثر رجعي")</h2></div><div class="card-b">
+<p class="muted small">@X("After you change a leave policy, saved balances are not rewritten. Preview first, then apply with a reason: each change becomes an Adjustment transaction and is audited. A change that would drop a balance below the days already used is skipped. Illustrative, not legally validated.","بعد تغيير سياسة الإجازة لا تُعاد كتابة الأرصدة المحفوظة. عاين أولًا ثم طبّق مع سبب: كل تغيير يصبح حركة تسوية ويُسجَّل في المراجعة. أي تغيير ينزل بالرصيد تحت الأيام المستخدمة يُتخطى. توضيحي وغير معتمد قانونيًا.")</p>
+<form method="post" action="/LeaveBalances/Preview" asp-antiforgery="true" class="form-grid">
+<div class="field"><label>@X("Leave type","نوع الإجازة")</label><select class="input" name="typeId">@foreach(var t in types){<option value="@t.Id">@(T.IsAr?t.NameAr:t.Name)</option>}</select></div>
+<div class="field"><label>@X("Year","السنة")</label><input class="input" type="number" name="year" min="@(year-2)" max="@year" value="@year"></div>
+<div class="field"><button class="btn btn-primary">@X("Preview","معاينة")</button></div></form></div></div>

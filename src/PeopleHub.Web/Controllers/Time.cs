@@ -72,7 +72,7 @@ public class AttendanceController(Loc loc, AttendanceService svc, OrgService org
     }
 }
 
-public class LeaveController(Loc loc, LeaveService svc, ApprovalService approvals, AppClock clock, ICurrentUser me, AttachmentService files, LeaveCalendar calendar) : BaseController(loc)
+public class LeaveController(Loc loc, LeaveService svc, ApprovalService approvals, AppClock clock, ICurrentUser me, AttachmentService files, LeaveCalendar calendar, LeaveBalanceTools balanceTools) : BaseController(loc)
 {
     public async Task<IActionResult> Index()
     {
@@ -82,6 +82,7 @@ public class LeaveController(Loc loc, LeaveService svc, ApprovalService approval
         ViewBag.Balances = await svc.BalancesAsync(me.EmployeeId.Value, y);
         ViewBag.Today = clock.Today;
         ViewBag.Ledger=await svc.TransactionsAsync(me.EmployeeId.Value,y);
+        ViewBag.Breakdown=await balanceTools.BreakdownAsync(me.EmployeeId.Value,y);
         return View((await approvals.ListAsync("Leave", null, false)).Where(r => r.Employee.Id == me.EmployeeId).ToList());
     }
 

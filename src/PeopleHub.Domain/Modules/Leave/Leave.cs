@@ -123,6 +123,10 @@ public class LeaveRequest : Approvable
             Days = size, PartOfDay = partOfDay, Hours = hours, Reason = reason?.Trim(), DocumentName = document?.Trim(), Route = route };
     }
 
+    /// <summary>US-PH2-002: a whole-day request conflicts with a day on which the employee already checked in or has worked minutes. Part-day requests never conflict (the employee works the rest of the day).</summary>
+    public static bool ConflictsWithAttendance(IEnumerable<AttendanceRecord> records, DateTime start, DateTime end, decimal days)
+        => days >= 1 && records.Any(r => r.Date.Date >= start.Date && r.Date.Date <= end.Date && (r.CheckIn != null || r.WorkedMinutes > 0));
+
     public bool Overlaps(LeaveRequest o)
     {
         if (!(o.Id != Id && o.Status is RequestStatus.Pending or RequestStatus.Approved && o.StartDate <= EndDate && StartDate <= o.EndDate)) return false;
