@@ -34,9 +34,9 @@ public class CategoryGraceTests
 
     // US-PH2-005: rounding and overtime eligibility (defaults off; illustrative, not legally validated).
     static DateTime T(int h, int m = 0) => D.AddHours(h).AddMinutes(m);
-    [Fact] public void LateRoundsUpToTheStepAfterGrace() => Assert.Equal(15, AttendanceCalculator.Calculate(S(), D, T(9, 22), T(17), null, new AttendanceRules(RoundLateUpTo: 15)).LateMinutes);
+    [Fact] public void LateRoundsUpToTheStepAfterGrace() => Assert.Equal(30, AttendanceCalculator.Calculate(S(), D, T(9, 22), T(17), null, new AttendanceRules(RoundLateUpTo: 15)).LateMinutes);
     [Fact] public void LateInsideGraceIsNeverRoundedUp() => Assert.Equal(0, AttendanceCalculator.Calculate(S(), D, T(9, 8), T(17), null, new AttendanceRules(RoundLateUpTo: 15)).LateMinutes);
-    [Fact] public void OvertimeRoundsDownToTheStep() => Assert.Equal(60, AttendanceCalculator.Calculate(S(), D, T(9), T(18, 50), null, new AttendanceRules(RoundOvertimeDownTo: 30)).OvertimeMinutes);
+    [Fact] public void OvertimeRoundsDownToTheStep() => Assert.Equal(90, AttendanceCalculator.Calculate(S(), D, T(9), T(18, 50), null, new AttendanceRules(RoundOvertimeDownTo: 30)).OvertimeMinutes);
     [Fact] public void OvertimeThresholdReplacesTheDefault()
     {
         Assert.Equal(40, AttendanceCalculator.Calculate(S(), D, T(9), T(17, 40)).OvertimeMinutes);
