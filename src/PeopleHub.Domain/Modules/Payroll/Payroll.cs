@@ -145,13 +145,14 @@ public class PayrollLine
     public decimal OtherDeduction { get; set; }
     public decimal TotalDeductions { get; set; }
     public decimal Net { get; set; }
-    public int AbsentDays { get; set; }
+    /// <summary>Days deducted for absence and unpaid leave. Decimal so an unpaid half-day or hourly leave deducts only its share (US-PH2-001/002).</summary>
+    public decimal AbsentDays { get; set; }
     public int LateMinutes { get; set; }
     public decimal OvertimeHours { get; set; }
     public string? AdjustmentNote { get; set; }
 }
 
-public record PayrollInput(decimal Basic, decimal Allowances, decimal OvertimeValueBase, decimal Bonus, int AbsentDays,
+public record PayrollInput(decimal Basic, decimal Allowances, decimal OvertimeValueBase, decimal Bonus, decimal AbsentDays,
     int LateMinutes, decimal OvertimeWeightedHours, decimal AdvanceInstallment, decimal OtherDeduction);
 
 /// <summary>Payroll rules using the 2026 Egyptian parameters as published by Deloitte, PwC and Law 91/2005 as amended. A demo: verify with a specialist before real use.</summary>

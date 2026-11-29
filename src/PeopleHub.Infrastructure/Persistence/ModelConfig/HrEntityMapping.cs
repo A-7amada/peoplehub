@@ -77,6 +77,7 @@ static class HrEntityMapping
         b.Entity<PerfAppraisal>().HasIndex(x => x.LegacyReviewId).IsUnique();
         b.Entity<Feedback360>().HasIndex(x => new { x.AppraisalId, x.ReviewerEmployeeId }).IsUnique();
         b.Entity<PayrollLine>().HasIndex(x => new { x.RunId, x.EmployeeId }).IsUnique();
+        b.Entity<PayrollLine>().Property(x => x.AbsentDays).HasPrecision(18, 4);
         b.Entity<PasswordReset>().HasIndex(x => x.Token).IsUnique();
         b.Entity<ScheduledJobState>().HasIndex(x => x.Name).IsUnique();
         

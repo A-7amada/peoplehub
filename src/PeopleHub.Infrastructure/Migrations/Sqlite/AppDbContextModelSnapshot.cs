@@ -4381,8 +4381,9 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                     b.Property<double>("AbsenceDeduction")
                         .HasColumnType("REAL");
 
-                    b.Property<int>("AbsentDays")
-                        .HasColumnType("INTEGER");
+                    b.Property<double>("AbsentDays")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("REAL");
 
                     b.Property<string>("AdjustmentNote")
                         .HasColumnType("TEXT");

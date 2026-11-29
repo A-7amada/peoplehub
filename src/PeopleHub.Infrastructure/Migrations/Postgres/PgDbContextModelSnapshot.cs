@@ -4567,8 +4567,9 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
-                    b.Property<int>("AbsentDays")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("AbsentDays")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<string>("AdjustmentNote")
                         .HasColumnType("text");

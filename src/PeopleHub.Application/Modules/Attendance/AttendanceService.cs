@@ -8,10 +8,10 @@ using PeopleHub.Application.Modules.Requests;
 namespace PeopleHub.Application.Modules.Attendance;
 
 public record AttendanceSummary(int WorkingDays, int PresentDays, int LateCount, int LateMinutes, int AbsentDays,
-    int ExcusedAbsences, int LeaveDays, int UnpaidLeaveDays, decimal OvertimeHours, decimal OvertimeWeightedHours)
+    int ExcusedAbsences, int LeaveDays, decimal UnpaidLeaveDays, decimal OvertimeHours, decimal OvertimeWeightedHours)
 {
     /// <summary>Days deducted from pay: unexcused absences plus unpaid leave.</summary>
-    public int DeductibleDays => AbsentDays + UnpaidLeaveDays;
+    public decimal DeductibleDays => AbsentDays + UnpaidLeaveDays;
 }
 
 public record DayRow(DateTime Date, bool IsWorkingDay, string? HolidayName, string? HolidayNameAr, AttendanceRecord? Record, LeaveRequest? Leave, bool IsAbsent);
@@ -206,13 +206,13 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
         foreach (var e in employees)
         {
             var byDate = recs[e.Id].ToDictionary(r => r.Date.Date);
-            int working = 0, present = 0, lateCount = 0, lateMin = 0, absent = 0, excused = 0, leaveDays = 0, unpaid = 0;
+            int working = 0, present = 0, lateCount = 0, lateMin = 0, absent = 0, excused = 0, leaveDays = 0; decimal unpaid = 0;
             for (var d = first; d <= last; d = d.AddDays(1))
             {
                 if (AttendanceCalculator.IsWeekend(d) || holidays.Any(h=>h.Date.Date==d && HolidayCalendar.Applies(h,e,d,assignments)) || d < e.HireDate.Date) continue;
                 working++;
                 var lv = leaves[e.Id].FirstOrDefault(l => l.StartDate <= d && l.EndDate >= d);
-                if (lv != null) { leaveDays++; if (lv.LeaveType is { IsPaid: false }) unpaid++; continue; }
+                if (lv != null) { leaveDays++; if (lv.LeaveType is { IsPaid: false }) unpaid += lv.PartOfDay != null || lv.Hours != null ? lv.Days : 1m; continue; }
                 byDate.TryGetValue(d, out var r);
                 if (r != null && r.Status != AttendanceStatus.Absent) { present++; if (r.LateMinutes > 0) { lateCount++; lateMin += r.LateMinutes; } }
                 else if (r is { IsExcused: true }) excused++;
