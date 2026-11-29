@@ -77,7 +77,7 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
         return new DashboardData(kpis, byDept, trend, payTrend, byStatus, expiring, pending, hires, company);
     }
 
-    public static readonly string[] ReportKeys = ["employees", "attendance", "leave", "payroll", "turnover", "headcount", "payrolltrend", "approvalstats", "documentexpiry"];
+    public static readonly string[] ReportKeys = ["employees", "attendance", "leave", "payroll", "turnover", "headcount", "payrolltrend", "approvalstats", "documentexpiry", "movements", "attendanceexceptions", "overtime", "pipeline"];
 
     public async Task<ReportTable> BuildAsync(string key, int year, int month)
     {
@@ -137,6 +137,23 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
                 if (!me.Can(Perm.EmpManage)) throw new DomainException("err.forbidden");
                 var docs = await repo.ToListAsync(repo.Query<EmployeeDocument>().Where(d => d.ExpiresOn != null));
                 return new("documentexpiry", ["Code", "Name", "Document", "Expires on", "Days left"], DocumentExpiryRows(docs, emps, new DateTime(year, month, 1).AddMonths(1).AddDays(-1), 90));
+            case "movements":
+                var ms = new DateTime(year, month, 1); var me2 = ms.AddMonths(1);
+                var ev = (await repo.ToListAsync(repo.Query<CareerEvent>())).Where(c => c.Date >= ms && c.Date < me2 && emps.Any(e => e.Id == c.EmployeeId)).OrderBy(c => c.Date).ThenBy(c => c.Id).ToList();
+                return new("movements", ["Code", "Name", "Date", "Movement", "Details"], ev.Select(c => { var e = emps.First(x => x.Id == c.EmployeeId); return new List<string> { e.Code, e.FullName, c.Date.ToString("yyyy-MM-dd"), c.Type.ToString(), c.Details }; }).ToList());
+            case "attendanceexceptions":
+                if (!me.Can(Perm.AttManage) && !me.Can(Perm.AttTeam) && !me.Can(Perm.EmpManage)) throw new DomainException("err.forbidden");
+                var as0 = new DateTime(year, month, 1); var ae0 = as0.AddMonths(1);
+                var recs = (await repo.ToListAsync(repo.Query<AttendanceRecord>())).Where(r => r.Date >= as0 && r.Date < ae0 && emps.Any(e => e.Id == r.EmployeeId));
+                return new("attendanceexceptions", ["Code", "Name", "Date", "Exception", "Minutes"], ExceptionRows(recs, emps, DateTime.UtcNow.Date));
+            case "overtime":
+                var os = new DateTime(year, month, 1); var oe = os.AddMonths(1);
+                var ot = (await repo.ToListAsync(repo.Query<OvertimeRequest>())).Where(o => o.Date >= os && o.Date < oe && emps.Any(e => e.Id == o.EmployeeId)).OrderBy(o => o.Date).ToList();
+                return new("overtime", ["Code", "Name", "Date", "Hours", "Multiplier", "Status"], ot.Select(o => { var e = emps.First(x => x.Id == o.EmployeeId); return new List<string> { e.Code, e.FullName, o.Date.ToString("yyyy-MM-dd"), o.Hours.ToString("0.##", CultureInfo.InvariantCulture), o.Multiplier.ToString("0.##", CultureInfo.InvariantCulture), o.Status.ToString() }; }).ToList());
+            case "pipeline":
+                if (!me.Can(Perm.TalentManage)) throw new DomainException("err.forbidden");
+                var cands = await repo.ToListAsync(repo.Query<Candidate>());
+                return new("pipeline", ["Opening", "Applied", "Screening", "Interview", "Offer", "Hired", "Rejected"], PipelineRows(cands));
             case "headcount":
                 var allHist = await repo.ToListAsync(repo.Query<StatusHistory>());
                 var rows = HeadcountRows(emps, allHist, year, month);
@@ -150,6 +167,22 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
     }
 
     /// <summary>Approval volume per request kind for one month. Submitted, approved, rejected and cancelled are counted by the month of creation or decision. Pending now is every request still open today. Average hours runs from creation to decision for requests decided in the month. No names or comments are included.</summary>
+    /// <summary>Late, early leave, and missing check-in or check-out on past days. A day with no punch at all is not listed here (that is absence, shown in the attendance report).</summary>
+    public static List<List<string>> ExceptionRows(IEnumerable<AttendanceRecord> recs, List<Employee> emps, DateTime today)
+    {
+        var rows = new List<(DateTime D, int Id, List<string> R)>();
+        foreach (var r in recs)
+        {
+            var e = emps.FirstOrDefault(x => x.Id == r.EmployeeId); if (e == null) continue;
+            void Add(string kind, int min) => rows.Add((r.Date, e.Id, new List<string> { e.Code, e.FullName, r.Date.ToString("yyyy-MM-dd"), kind, min.ToString() }));
+            if (r.LateMinutes > 0) Add("Late", r.LateMinutes);
+            if (r.EarlyLeaveMinutes > 0) Add("Early leave", r.EarlyLeaveMinutes);
+            if (r.Date.Date < today && (r.CheckIn == null) != (r.CheckOut == null)) Add(r.CheckIn == null ? "Missing check-in" : "Missing check-out", 0);
+        }
+        return rows.OrderBy(x => x.D).ThenBy(x => x.Id).Select(x => x.R).ToList();
+    }
+    public static List<List<string>> PipelineRows(List<Candidate> cands) =>
+        cands.GroupBy(c => c.JobOpeningId).OrderBy(g => g.Key).Select(g => { var title = g.First().Job?.Title ?? ("#" + g.Key); return new List<string> { title }.Concat(Enum.GetValues<CandidateStage>().Select(st => g.Count(c => c.Stage == st).ToString())).ToList(); }).ToList();
     public static List<List<string>> ApprovalRows(IEnumerable<(string Kind, Approvable R)> items, int year, int month, DateTime now)
     {
         var start = new DateTime(year, month, 1); var end = start.AddMonths(1);
