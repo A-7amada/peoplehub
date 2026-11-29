@@ -5374,6 +5374,9 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<double?>("PercentOfBasic")
+                        .HasColumnType("REAL");
+
                     b.Property<string>("Revision")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()

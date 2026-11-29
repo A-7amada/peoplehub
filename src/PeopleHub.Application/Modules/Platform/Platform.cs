@@ -36,7 +36,7 @@ public class SettingsService(IRepository repo, ICurrentUser me, AuditService aud
     {
         ["att.mode"] = "System", ["zk.ip"] = "192.168.1.201", ["zk.port"] = "4370", ["zk.simulate"] = "true", ["zk.apiKey"] = "demo-device-key",
         ["email.notify"] = "true", ["smtp.host"] = "", ["smtp.port"] = "587", ["smtp.user"] = "", ["smtp.from"] = "hr@peoplehub.local",
-        ["org.timeZone"] = "Africa/Cairo", ["org.currency"] = "EGP", ["eosb.days"] = "15", ["pwd.minLength"] = "8",
+        ["org.timeZone"] = "Africa/Cairo", ["org.currency"] = "EGP", ["comp.distinctPublisher"] = "false", ["eosb.days"] = "15", ["pwd.minLength"] = "8",
         ["auth.maxFailed"] = "5", ["auth.lockMinutes"] = "15", ["auth.failWindowMinutes"] = "15", ["auth.rateLimitPerMinute"] = "12"
     };
     public static string Get(string key) => Cache.TryGetValue(key, out var v) ? v : Defaults.GetValueOrDefault(key, "");

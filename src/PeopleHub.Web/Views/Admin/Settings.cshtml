@@ -20,6 +20,7 @@
   <div class="faint small">@X("Defaults: Africa/Cairo and EGP. Each change is kept with its effective date, so past figures can be read with the value that applied then. The currency is a label for reports: amounts are not converted.", "الافتراضي: Africa/Cairo وEGP. يُحفظ كل تغيير بتاريخ سريانه فتُقرأ الأرقام السابقة بالقيمة التي كانت سارية. العملة وسم للتقارير ولا يحدث تحويل للمبالغ.")</div>
  </div></div>
  <div class="card"><div class="card-h"><h2>@X("Email and policies", "البريد والسياسات")</h2></div><div class="card-b">
+  <label class="check"><input type="checkbox" name="comp.distinctPublisher" value="true" checked="@(Model["comp.distinctPublisher"] == "true")"> @X("A salary structure must be published by someone other than its author (default off)", "يجب أن ينشر هيكل الراتب شخص غير من أنشأه (الافتراضي متوقف)")</label>
   <label class="check"><input type="checkbox" name="email.notify" value="true" checked="@(Model["email.notify"] == "true")"> @X("Send an email for each notification", "إرسال بريد لكل إشعار")</label>
   <div class="grid g2 mt10"><div class="field"><label>SMTP host</label><input name="smtp.host" value="@Model["smtp.host"]" dir="ltr" placeholder="smtp.example.com"></div><div class="field"><label>SMTP port</label><input name="smtp.port" value="@Model["smtp.port"]" dir="ltr"></div>
    <div class="field"><label>SMTP user</label><input name="smtp.user" value="@Model["smtp.user"]" dir="ltr"></div><div class="field"><label>@X("From address", "عنوان المرسل")</label><input name="smtp.from" value="@Model["smtp.from"]" dir="ltr"></div></div>

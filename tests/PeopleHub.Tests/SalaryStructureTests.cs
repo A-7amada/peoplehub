@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PeopleHub.Infrastructure.Persistence;
 using PeopleHub.Application.Common;
 using PeopleHub.Application.Modules.Payroll;
+using PeopleHub.Application.Modules.Platform;
 using PeopleHub.Domain.Entities;
 namespace PeopleHub.Tests;
 public class SalaryStructureTests
@@ -59,5 +60,27 @@ public class SalaryStructureLifecycleTests
   await s.SetBandAsync(comp.Id,null,null,"Fictional cleared band");await s.PublishAsync(st.Id);
   await s.SetBandAsync(comp.Id,400,500,"Fictional tightened again");
   await Assert.ThrowsAsync<DomainException>(()=>s.ApplyAsync(6,st.Id,"Published structure now outside band"));
+ }
+ [Fact]public async Task PercentComponentIsResolvedFromBasicAtCreationAndStoredAsFixedAmount()
+ {
+  await using var d=await Db();var s=S(d);var comp=await d.Set<SalaryComponent>().FirstAsync(x=>x.IsFixed);var grade=(await d.Set<Employee>().SingleAsync(x=>x.Id==6)).JobTitle!.Grade;
+  await s.SetPercentAsync(comp.Id,12.5m,"Fictional percent allowance");
+  await s.CreateAsync("Fictional percent",grade,20000,$"{comp.Id}=1","Percent test");
+  var st=await d.Set<SalaryStructure>().SingleAsync();var parts=System.Text.Json.JsonSerializer.Deserialize<Dictionary<int,decimal>>(st.ComponentsJson)!;
+  Assert.Equal(2500m,parts[comp.Id]);
+  await s.SetPercentAsync(comp.Id,null,"Back to fixed");Assert.Null((await d.Set<SalaryComponent>().FindAsync(comp.Id))!.PercentOfBasic);
+  Assert.Equal(2500m,System.Text.Json.JsonSerializer.Deserialize<Dictionary<int,decimal>>((await d.Set<SalaryStructure>().SingleAsync()).ComponentsJson)![comp.Id]);
+  await Assert.ThrowsAsync<DomainException>(()=>s.SetPercentAsync(comp.Id,-1,"bad"));await Assert.ThrowsAsync<DomainException>(()=>s.SetPercentAsync(comp.Id,5,""));
+ }
+ [Fact]public async Task DistinctPublisherSettingBlocksSelfPublishingWhenOnAndDefaultsOff()
+ {
+  Assert.Equal("false",SettingsService.Defaults[SalaryStructures.DistinctPublisherKey]);
+  await using var d=await Db();var s=S(d);var grade=(await d.Set<Employee>().SingleAsync(x=>x.Id==6)).JobTitle!.Grade;
+  await s.CreateAsync("Fictional self publish",grade,15000,"","Distinct publisher test");var st=await d.Set<SalaryStructure>().SingleAsync();
+  var old=SettingsService.Cache.TryGetValue(SalaryStructures.DistinctPublisherKey,out var o)?o:null;
+  SettingsService.Cache[SalaryStructures.DistinctPublisherKey]="true";
+  try{await Assert.ThrowsAsync<DomainException>(()=>s.PublishAsync(st.Id));Assert.Empty(await d.Set<SalaryStructurePublication>().ToListAsync());}
+  finally{if(old==null)SettingsService.Cache.TryRemove(SalaryStructures.DistinctPublisherKey,out _);else SettingsService.Cache[SalaryStructures.DistinctPublisherKey]=old;}
+  await s.PublishAsync(st.Id);Assert.Single(await d.Set<SalaryStructurePublication>().ToListAsync());
  }
 }

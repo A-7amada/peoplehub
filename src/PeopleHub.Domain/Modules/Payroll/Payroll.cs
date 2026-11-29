@@ -15,6 +15,8 @@ public class SalaryComponent
     /// <summary>Optional allowance band (US-PH2-010): a structure amount for this component must lie inside [BandMin, BandMax]. Null means no limit on that side. Illustrative demo configuration.</summary>
     public decimal? BandMin { get; set; }
     public decimal? BandMax { get; set; }
+    /// <summary>Optional percentage-based component: when set, the structure amount is this percent of the structure's basic, worked out when the structure is created and then stored as a fixed amount. Null means a fixed amount typed in.</summary>
+    public decimal? PercentOfBasic { get; set; }
 }
 
 public class EmployeeSalaryComponent
