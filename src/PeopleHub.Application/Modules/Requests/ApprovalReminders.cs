@@ -13,13 +13,14 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
   requests.AddRange((await repo.ToListAsync(repo.Query<OvertimeRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Overtime",(Approvable)x)));
   requests.AddRange((await repo.ToListAsync(repo.Query<AttendanceCorrection>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Correction",(Approvable)x)));
   requests.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Advance",(Approvable)x)));
+  var working=SlaClock.IsWorking((await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==SlaClock.SettingKey)))?.Value);var holidays=await repo.ToListAsync(repo.Query<Holiday>());var empAsg=await repo.ToListAsync(repo.Query<EmployeeAssignment>());
   var delegations=await repo.ToListAsync(repo.Query<Delegation>().Where(x=>!x.Revoked&&x.StartDate<=clock.Today&&x.EndDate>=clock.Today));
   var users=await repo.ToListAsync(repo.Query<AppUser>().Where(x=>x.IsActive));var employees=await repo.ToListAsync(repo.Query<Employee>());var assignments=await repo.ToListAsync(repo.Query<ApprovalAssignment>());var actions=await repo.ToListAsync(repo.Query<ApprovalAction>());var done=await repo.ToListAsync(repo.Query<ApprovalReminder>().Where(x=>x.OnDate==clock.Today));
   var votes=await repo.ToListAsync(repo.Query<ApprovalVote>());
   foreach(var(kind,r)in requests)
   {
    if(!int.TryParse(settings.FirstOrDefault(x=>x.Key=="Workflow.ReminderHours."+kind)?.Value,out var hours)||hours<1||hours>8760||r.CurrentStage==null)continue;
-   var since=actions.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&(x.Action.StartsWith("Approved:")||x.Action.StartsWith("Reassigned:"))).Select(x=>x.At).Append(r.CreatedAt).Max();if(since.AddHours(hours)>clock.UtcNow)continue;
+   var since=actions.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&(x.Action.StartsWith("Approved:")||x.Action.StartsWith("Reassigned:"))).Select(x=>x.At).Append(r.CreatedAt).Max();if(SlaClock.Waited(since,clock.UtcNow,working,SlaClock.NonWorkingDays(r.Employee??employees.FirstOrDefault(x=>x.Id==r.EmployeeId),holidays,empAsg))<hours)continue;
    var assignment=assignments.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&x.StageIndex==r.StageIndex).OrderByDescending(x=>x.Id).FirstOrDefault();
    foreach(var u in users.Where(x=>x.EmployeeId!=r.EmployeeId&&(x.EmployeeId==null||employees.Any(e=>e.Id==x.EmployeeId&&e.IsWorking))))
    {
@@ -38,7 +39,7 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
   foreach(var(kind,r)in requests)
   {
    if(!int.TryParse(escalationSettings.FirstOrDefault(x=>x.Key=="Workflow.EscalationHours."+kind)?.Value,out var hours)||hours<1||hours>8760||r.CurrentStage==null)continue;
-   var since=actions.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&(x.Action.StartsWith("Approved:")||x.Action.StartsWith("Reassigned:"))).Select(x=>x.At).Append(r.CreatedAt).Max();if(since.AddHours(hours)>clock.UtcNow)continue;
+   var since=actions.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&(x.Action.StartsWith("Approved:")||x.Action.StartsWith("Reassigned:"))).Select(x=>x.At).Append(r.CreatedAt).Max();if(SlaClock.Waited(since,clock.UtcNow,working,SlaClock.NonWorkingDays(r.Employee??employees.FirstOrDefault(x=>x.Id==r.EmployeeId),holidays,empAsg))<hours)continue;
    foreach(var u in users.Where(x=>x.EmployeeId!=r.EmployeeId&&x.RoleArray.Contains(role)&&(x.EmployeeId==null||employees.Any(e=>e.Id==x.EmployeeId&&e.IsWorking))))
    {
     if(escalated.Any(x=>x.Kind=="Escalation:"+kind&&x.RequestId==r.Id&&x.StageIndex==r.StageIndex&&x.UserId==u.Id))continue;
@@ -60,10 +61,11 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
   requests.AddRange((await repo.ToListAsync(repo.Query<AttendanceCorrection>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Correction",(Approvable)x)));
   requests.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Advance",(Approvable)x)));
   var actions=await repo.ToListAsync(repo.Query<ApprovalAction>());var result=new List<(string,int,int,double,bool)>();
+  var working=SlaClock.IsWorking((await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==SlaClock.SettingKey)))?.Value);var holidays=await repo.ToListAsync(repo.Query<Holiday>());var asg=await repo.ToListAsync(repo.Query<EmployeeAssignment>());var emps=await repo.ToListAsync(repo.Query<Employee>());
   foreach(var(kind,r)in requests)
   {
    if(r.CurrentStage==null)continue;var limit=H("Workflow.EscalationHours."+kind);var remind=H("Workflow.ReminderHours."+kind);var due=new[]{limit,remind}.Where(x=>x>0).DefaultIfEmpty(0).Min();if(due==0)continue;
-   var since=actions.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&(x.Action.StartsWith("Approved:")||x.Action.StartsWith("Reassigned:"))).Select(x=>x.At).Append(r.CreatedAt).Max();var waited=(clock.UtcNow-since).TotalHours;
+   var since=actions.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&(x.Action.StartsWith("Approved:")||x.Action.StartsWith("Reassigned:"))).Select(x=>x.At).Append(r.CreatedAt).Max();var waited=SlaClock.Waited(since,clock.UtcNow,working,SlaClock.NonWorkingDays(r.Employee??emps.FirstOrDefault(x=>x.Id==r.EmployeeId),holidays,asg));
    if(waited>=due)result.Add((kind,r.Id,r.StageIndex+1,Math.Round(waited,1),limit>0&&waited>=limit));
   }
   return result.OrderByDescending(x=>x.Item4).ToList();

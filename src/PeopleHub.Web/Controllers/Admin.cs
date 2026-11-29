@@ -119,7 +119,7 @@ public class AdminController(Loc loc, AdminService admin, WorkflowService flows,
     {
         ViewBag.Roles = await admin.RolesAsync();
         ViewBag.RequiredComments=await flows.RequiredApprovalCommentsAsync();ViewBag.ReminderHours=await flows.ReminderHoursAsync();
-        ViewBag.EscalationHours=await flows.EscalationHoursAsync();ViewBag.EscalationRole=await flows.EscalationRoleAsync();ViewBag.Overdue=await reminders.OverdueAsync();
+        ViewBag.EscalationHours=await flows.EscalationHoursAsync();ViewBag.EscalationRole=await flows.EscalationRoleAsync();ViewBag.SlaCalendar=await flows.SlaCalendarAsync();ViewBag.Overdue=await reminders.OverdueAsync();
         ViewBag.Revisions=await flows.RevisionsAsync();return View(await flows.ListAsync());
     }
     [RequirePerm(Perm.AdmFlows)]
@@ -136,6 +136,7 @@ public class AdminController(Loc loc, AdminService admin, WorkflowService flows,
     }
 
     [RequirePerm(Perm.AdmFlows),HttpPost,RequireStepUp]public Task<IActionResult> EscalationPolicy(string kind,int hours)=>Do(()=>flows.SetEscalationHoursAsync(kind,hours),"msg.saved",()=>RedirectToAction(nameof(Workflows)));
+    [RequirePerm(Perm.AdmFlows),HttpPost,RequireStepUp]public Task<IActionResult> SlaCalendar(string mode)=>Do(()=>flows.SetSlaCalendarAsync(mode),"msg.saved",()=>RedirectToAction(nameof(Workflows)));
     [RequirePerm(Perm.AdmFlows),HttpPost,RequireStepUp]public Task<IActionResult> EscalationRole(string role)=>Do(()=>flows.SetEscalationRoleAsync(role),"msg.saved",()=>RedirectToAction(nameof(Workflows)));
     [RequirePerm(Perm.AdmFlows),HttpPost,RequireStepUp]public Task<IActionResult> ReminderPolicy(string kind,int hours)=>Do(()=>flows.SetReminderHoursAsync(kind,hours),"msg.saved",()=>RedirectToAction(nameof(Workflows)));
     [RequirePerm(Perm.AdmFlows), HttpPost,RequireStepUp]
