@@ -60,3 +60,6 @@ Epic E5 Leave and time off. Feature E5.F2 Encashment. Sprint S4.
 
 ### Remainder status (2026-11-30)
 Built and tested in LeaveEncashmentBasisTests (TC-PH2-004b-3, 4, 6 to 10): Basis setting (default InServiceAndEndOfService), in-service refusal under EndOfServiceOnly, HR then different Finance approval for leavers, no schema change. Not yet live until the next push. PH2-004 stays Partial until the next deploy and Ahmed's review of the default.
+
+## Batch A4 (Sprint S5), NEW-07 verification (2026-11-30)
+NEW-07 was mostly built already. Map: TC-NEW-07-1, 2, 5 are covered by SubscriptionPlanTests (SchedulerCaptureRecordsOncePerMonth...), the internal scheduler job UsageMetering records the CURRENT month once per tenant (the story text says previous month; the current-month record is kept and is idempotent, a deviation to review), TC-NEW-07-3, 4 by the company plan page content (label "not final"). New in this batch: over-cap and grace message on /CompanyPlan (cap blocks only new employees), tests TC-NEW-07-6 in CompanyBillingCapMessageTests. No schema change.
