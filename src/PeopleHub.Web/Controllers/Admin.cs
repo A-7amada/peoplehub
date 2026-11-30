@@ -107,7 +107,8 @@ public class AdminController(Loc loc, AdminService admin, WorkflowService flows,
 
     // ---- approval cycles
     [RequirePerm(Perm.AdmFlows)]
-    public async Task<IActionResult> WorkflowDrafts(){ViewBag.Roles=await admin.RolesAsync();ViewBag.Live=await flows.ListAsync();return View(await drafts.ListAsync());}
+    public async Task<IActionResult> WorkflowDrafts(){ViewBag.Roles=await admin.RolesAsync();ViewBag.Live=await flows.ListAsync();ViewBag.SecondPerson=await drafts.SecondPersonAsync();return View(await drafts.ListAsync());}
+    [RequirePerm(Perm.AdmFlows),HttpPost,RequireStepUp]public Task<IActionResult> DraftSecondPerson(bool on)=>Do(()=>drafts.SetSecondPersonAsync(on),"msg.saved",()=>RedirectToAction(nameof(WorkflowDrafts)));
     [RequirePerm(Perm.AdmFlows),HttpPost,RequireStepUp]public Task<IActionResult> DraftStart(string kind)=>Do(()=>drafts.StartAsync(kind),"msg.saved",()=>RedirectToAction(nameof(WorkflowDrafts)));
     [RequirePerm(Perm.AdmFlows),HttpPost,RequireStepUp]public Task<IActionResult> DraftAddStep(string kind,ApproverType type,string[]? roles,decimal? threshold,ApprovalRule rule=ApprovalRule.AnyRole,int? requiredCount=null)=>Do(()=>{if(!ModelState.IsValid)throw new DomainException("err.required");return drafts.AddStepAsync(kind,type,roles,threshold,rule,requiredCount);},"msg.saved",()=>RedirectToAction(nameof(WorkflowDrafts)));
     [RequirePerm(Perm.AdmFlows),HttpPost,RequireStepUp]public Task<IActionResult> DraftRemoveStep(string kind,int position)=>Do(()=>drafts.RemoveStepAsync(kind,position),"msg.saved",()=>RedirectToAction(nameof(WorkflowDrafts)));

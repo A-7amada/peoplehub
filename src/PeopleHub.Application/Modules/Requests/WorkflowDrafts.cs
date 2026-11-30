@@ -70,10 +70,23 @@ public class WorkflowDrafts(IRepository repo, ICurrentUser me, AuditService audi
   Need();var d=await DraftAsync(kind);repo.Remove(d);audit.Log("Delete","WorkflowDraft",kind,"Draft discarded; live cycle unchanged");await repo.SaveAsync();
  });
 
+ public const string SecondPersonKey="Workflow.PublishSecondPerson";
+ /// <summary>US-PH3-008 part 3: when on, the draft creator and the last editor cannot publish it. Default off (no change). Illustrative.</summary>
+ public async Task<bool> SecondPersonAsync()=>(await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==SecondPersonKey)))?.Value=="true";
+ public Task SetSecondPersonAsync(bool on)=>repo.AtomicAsync(async()=>
+ {
+  Need();var row=await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==SecondPersonKey));
+  if(row==null){row=new(){Key=SecondPersonKey};repo.Add(row);}
+  row.Value=on?"true":"false";
+  audit.Log("WorkflowPublishRule","Setting",SecondPersonKey,on?"On: a workflow draft must be published by someone other than its creator and last editor":"Off: the draft author may publish");
+  await repo.SaveAsync();
+ });
+
  /// <summary>Replaces the live steps with the draft, then removes the draft. Needs at least one difference and at least one step.</summary>
  public Task PublishAsync(string kind)=>repo.AtomicAsync(async()=>
  {
   Need();var d=await DraftAsync(kind);var steps=ToSteps(d.StepsJson);
+  if(await SecondPersonAsync()&&(string.Equals(d.CreatedBy,me.Email,StringComparison.OrdinalIgnoreCase)||string.Equals(d.UpdatedBy,me.Email,StringComparison.OrdinalIgnoreCase)))throw new DomainException("err.forbidden");
   if(steps.Count==0)throw new DomainException("err.minSteps");
   var live=(await flows.ListAsync()).FirstOrDefault(x=>x.Kind==kind)??throw new DomainException("err.notFound");
   var changes=WorkflowService.Compare(Def(kind,live.Steps),Def(kind,steps));
