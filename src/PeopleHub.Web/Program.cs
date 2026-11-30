@@ -31,7 +31,11 @@ var dbPath = builder.Configuration["DB_PATH"] ?? "peoplehub.db";
 var pg = builder.Configuration["POSTGRES_CONNECTION"];
 if (!string.IsNullOrWhiteSpace(pg))
 {
-    builder.Services.AddDbContext<PgDbContext>(o => o.UseNpgsql(pg));
+    // NEW-02: per-connection tenant context for row-level security. Off unless RLS_TENANT_CONTEXT=on, and refused on a pooler endpoint (pgbouncer would share one session between companies).
+    var rlsOn = string.Equals(builder.Configuration["RLS_TENANT_CONTEXT"], "on", StringComparison.OrdinalIgnoreCase);
+    if (rlsOn && PeopleHub.Infrastructure.Persistence.TenantSessionInterceptor.IsPooler(pg)) { Console.WriteLine("RLS_TENANT_CONTEXT=on ignored: the connection string uses a pooler endpoint. Use the direct endpoint."); rlsOn = false; }
+    var tsi = new PeopleHub.Infrastructure.Persistence.TenantSessionInterceptor();
+    builder.Services.AddDbContext<PgDbContext>(o => { o.UseNpgsql(pg); if (rlsOn) o.AddInterceptors(tsi, new PeopleHub.Infrastructure.Persistence.TenantSessionConnectionInterceptor(tsi)); });
     builder.Services.AddScoped<AppDbContext>(sp => sp.GetRequiredService<PgDbContext>());
 }
 else builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={dbPath};Default Timeout=15"));

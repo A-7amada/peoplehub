@@ -14,6 +14,10 @@ public class AppDbContext : DbContext, IRepository
     public AppDbContext(DbContextOptions options, ITenantContext? tenant = null, IDomainEventDispatcher? events = null) : base(options) { this.tenant = tenant; this.events = events; }
     /// <summary>Read by the global query filter on every query (Ambient Context, ADR-0003). No context means the default tenant.</summary>
     protected int CurrentTenantId => tenant?.TenantId ?? TenantIds.Default;
+    /// <summary>The company this context works for right now (read by the PostgreSQL tenant-session interceptor).</summary>
+    public int EffectiveTenantId => CurrentTenantId;
+    /// <summary>True for platform staff and platform jobs, which may see every company (explicit bypass under row-level security).</summary>
+    public bool IsPlatformScope => tenant?.IsPlatform ?? false;
     static readonly string[] NotTenantOwned = [nameof(Tenant), nameof(ScheduledJobState), nameof(PlatformUser), nameof(PlatformAuditLog), nameof(Plan), nameof(CompanySubscription), nameof(UsageRecord), nameof(BankTransferRecord)];
     void ApplyTenantFilter<T>(ModelBuilder b) where T : class =>
         b.Entity<T>().HasQueryFilter(e => EF.Property<int>(e, "TenantId") == CurrentTenantId);
