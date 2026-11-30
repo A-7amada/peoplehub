@@ -70,8 +70,25 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
     {
         var monthEnd = new DateTime(run.Year, run.Month, 1).AddMonths(1).AddDays(-1);
         var emps = await repo.ToListAsync(repo.Query<Employee>().Where(e => (e.Status == EmployeeStatus.Active || e.Status == EmployeeStatus.OnLeave) && e.HireDate <= monthEnd));
-        var summaries = await attendance.SummariesAsync(emps, run.Year, run.Month);
         var prorateJoin = await ProrateJoiningAsync();
+        // US-PH2-009 part 2: with the setting on, someone who left during this month is included for the days worked (month = 30 days). Exit date = the latest move to a final status.
+        var prorateLeave = await ProrateLeavingAsync();
+        var exits = new Dictionary<int, DateTime>();
+        if (prorateLeave)
+        {
+            var monthStart = new DateTime(run.Year, run.Month, 1);
+            var finals = await repo.ToListAsync(repo.Query<StatusHistory>().Where(h => h.To == EmployeeStatus.Terminated || h.To == EmployeeStatus.Resigned || h.To == EmployeeStatus.Retired));
+            var gone = await repo.ToListAsync(repo.Query<Employee>().Where(e => (e.Status == EmployeeStatus.Terminated || e.Status == EmployeeStatus.Resigned || e.Status == EmployeeStatus.Retired) && e.HireDate <= monthEnd));
+            foreach (var g in gone)
+            {
+                var last = finals.Where(h => h.EmployeeId == g.Id).OrderByDescending(h => h.At).ThenByDescending(h => h.Id).FirstOrDefault();
+                if (last == null) continue;
+                var exit = last.At.Date;
+                if (exit < monthStart || exit > monthEnd) continue;
+                exits[g.Id] = exit; emps.Add(g);
+            }
+        }
+        var summaries = await attendance.SummariesAsync(emps, run.Year, run.Month);
         var comps = await repo.ToListAsync(repo.Query<EmployeeSalaryComponent>());
         var advances = await repo.ToListAsync(repo.Query<AdvanceRequest>().Where(a => a.Status == RequestStatus.Approved));
         foreach (var e in emps)
@@ -81,7 +98,7 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
             var allowances = mine.Where(c => c.Component!.Type == ComponentType.Earning).Sum(c => c.Amount);
             var fixedDed = mine.Where(c => c.Component!.Type == ComponentType.Deduction).Sum(c => c.Amount);
             var inst = advances.Where(a => a.EmployeeId == e.Id && a.DueIn(run.Year, run.Month)).Sum(a => a.InstallmentFor());
-            var factor = JoiningFactor(prorateJoin, e.HireDate, run.Year, run.Month);
+            var factor = PeriodFactor(prorateJoin, prorateLeave && exits.ContainsKey(e.Id) ? exits[e.Id] : null, e.HireDate, run.Year, run.Month);
             var basic = factor == 1m ? e.BasicSalary : PayrollCalculator.Round(e.BasicSalary * factor);
             if (factor != 1m) allowances = PayrollCalculator.Round(allowances * factor);
             manual.TryGetValue(e.Id, out var m);
@@ -174,6 +191,29 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
         var end = new DateTime(year, month, 1).AddMonths(1).AddDays(-1);
         return Math.Min(1m, ((end - hire.Date).Days + 1) / PayrollCalculator.DaysPerMonth);
     }
+    public const string ProrateLeaveKey = "Payroll.ProrateLeavingMonth";
+    /// <summary>US-PH2-009 part 2, optional: an employee who left during the month is paid for the calendar days from the month start (or hire date) to the exit date, over 30, never above 1. Default off (previous behaviour). Illustrative, not legally validated.</summary>
+    public async Task<bool> ProrateLeavingAsync() => (await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x => x.Key == ProrateLeaveKey)))?.Value == "true";
+    /// <summary>Combined factor for a hire and/or exit inside the run month. A full month (start of month to month end) is always 1, so a last-day exit pays 30/30.</summary>
+    public static decimal PeriodFactor(bool prorateJoin, DateTime? exit, DateTime hire, int year, int month)
+    {
+        var first = new DateTime(year, month, 1); var last = first.AddMonths(1).AddDays(-1);
+        var start = prorateJoin && hire.Year == year && hire.Month == month ? hire.Date : first;
+        var end = exit.HasValue && exit.Value.Year == year && exit.Value.Month == month ? exit.Value.Date : last;
+        if (start == first && end == last) return 1m;
+        if (end < start) return 0m;
+        return Math.Min(1m, ((end - start).Days + 1) / PayrollCalculator.DaysPerMonth);
+    }
+    public Task SetProrateLeavingAsync(bool on) => repo.AtomicAsync(async () =>
+    {
+        if (!me.Can(Perm.AdmSettings)) throw new DomainException("err.forbidden");
+        var row = await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x => x.Key == ProrateLeaveKey));
+        if (row == null) { row = new() { Key = ProrateLeaveKey }; repo.Add(row); }
+        row.Value = on ? "true" : "false";
+        audit.Log("PayrollProrateLeaving", "Setting", ProrateLeaveKey, on ? "On: an employee who left during the month is included and paid basic and fixed allowances for the calendar days from the month start (or hire date) to the exit date, over 30; applies to runs built or recalculated after this change. Illustrative, not legally validated" : "Off: the previous behaviour (only employees active or on leave at the build are included)");
+        await repo.SaveAsync();
+    });
+
     public Task SetProrateJoiningAsync(bool on) => repo.AtomicAsync(async () =>
     {
         if (!me.Can(Perm.AdmSettings)) throw new DomainException("err.forbidden");
