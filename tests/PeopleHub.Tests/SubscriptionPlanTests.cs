@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using PeopleHub.Application.Common;
 using PeopleHub.Application.Common.Tenancy;
 using PeopleHub.Application.Modules.Platform;
 using PeopleHub.Domain.Entities;
@@ -43,7 +44,7 @@ public class SubscriptionPlanTests
         var co = await r.Company("acme"); await r.AddWorking(co, 2);
         var tc = new FixedTenantContext(co); r.Ctx.Override = co; // the data context and the tenant context agree in production
         await Entitlements.EnsureCanAddEmployeeAsync(r.Db, tc);
-        r.Ctx.Override = null; await r.Subs().AddPlanAsync("SM", "Small", 2, 0, "staff"); await r.Subs().AddPlanAsync("OPEN", "Open", 0, 0, "staff");
+        r.Ctx.Override = null; await r.Subs().AddPlanAsync("SM", "Small", 2, 0, "staff", gracePercent: 0); await r.Subs().AddPlanAsync("OPEN", "Open", 0, 0, "staff");
         var plans = await r.Subs().PlansAsync();
         await r.Subs().AssignAsync(co, plans.Single(p => p.Code == "SM").Id, "staff", "pilot");
         r.Ctx.Override = co;
@@ -70,6 +71,48 @@ public class SubscriptionPlanTests
         Assert.Equal(1, await r.Subs().RecordUsageAsync(2031, 6) - 1);
         await Assert.ThrowsAsync<DomainException>(() => r.Subs().RecordUsageAsync(2031, 13));
         await Assert.ThrowsAsync<DomainException>(() => r.Subs(false).RecordUsageAsync(2031, 5));
+    }
+
+    [Fact] public async Task DefaultPlansAreSeededOnceAndMarkedNotFinal()
+    {
+        await using var r = await new Rig().Init();
+        Assert.Equal(4, await r.Subs().EnsureDefaultPlansAsync());
+        Assert.Equal(0, await r.Subs().EnsureDefaultPlansAsync());
+        var plans = await r.Subs().PlansAsync();
+        Assert.Equal((25, 900m), (plans.Single(p => p.Code == "STARTER").MaxActiveEmployees, plans.Single(p => p.Code == "STARTER").MonthlyPrice));
+        Assert.Equal((100, 2900m), (plans.Single(p => p.Code == "GROWTH").MaxActiveEmployees, plans.Single(p => p.Code == "GROWTH").MonthlyPrice));
+        Assert.Equal((300, 7500m), (plans.Single(p => p.Code == "BUSINESS").MaxActiveEmployees, plans.Single(p => p.Code == "BUSINESS").MonthlyPrice));
+        Assert.True(plans.Single(p => p.Code == "QUOTE").IsQuote);
+        Assert.All(plans, p => { Assert.False(p.IsFinal); Assert.Equal("EGP", p.Currency); Assert.Equal("Annual", p.BillingPeriod); Assert.Equal(10, p.GracePercent); Assert.Equal(30, p.GraceDays); });
+    }
+
+    [Fact] public async Task OverCapGraceAllowsTenPercentForThirtyDaysThenBlocksAndExistingStayUntouched()
+    {
+        await using var r = await new Rig().Init();
+        var co = await r.Company("graceco"); await r.AddWorking(co, 10);
+        r.Ctx.Override = null; await r.Subs().AddPlanAsync("TEN", "Ten", 10, 0, "staff");
+        var plans = await r.Subs().PlansAsync(); await r.Subs().AssignAsync(co, plans.Single(p => p.Code == "TEN").Id, "staff", "pilot");
+        var tc = new FixedTenantContext(co); r.Ctx.Override = co;
+        var day1 = new AppClock(new FixedTime(new DateTime(2031, 6, 1, 8, 0, 0, DateTimeKind.Utc)));
+        await Entitlements.EnsureCanAddEmployeeAsync(r.Db, tc, day1);                       // at cap: grace starts, one extra allowed (10% of 10)
+        await r.Db.SaveChangesAsync();
+        Assert.Equal(new DateTime(2031, 6, 1), (await r.Db.Set<CompanySubscription>().SingleAsync()).OverCapSince);
+        var dep = await r.Db.Set<Department>().FirstAsync(); var br = await r.Db.Set<Branch>().FirstAsync(); var jt = await r.Db.Set<JobTitle>().FirstAsync();
+        r.Db.Add(new Employee { Code = "G11", FullName = "Eleventh", DepartmentId = dep.Id, BranchId = br.Id, JobTitleId = jt.Id, Status = EmployeeStatus.Active, Email = "g11@t.test" }); await r.Db.SaveChangesAsync(); // now 11 working = cap + 10%
+        await Assert.ThrowsAsync<DomainException>(() => Entitlements.EnsureCanAddEmployeeAsync(r.Db, tc, day1));
+    }
+
+    [Fact] public async Task GraceEndsAfterThirtyDays()
+    {
+        await using var r = await new Rig().Init();
+        var co = await r.Company("graceco2"); await r.AddWorking(co, 20);
+        r.Ctx.Override = null; await r.Subs().AddPlanAsync("TWENTY", "Twenty", 20, 0, "staff");
+        var plans = await r.Subs().PlansAsync(); await r.Subs().AssignAsync(co, plans.Single(p => p.Code == "TWENTY").Id, "staff", "pilot");
+        var tc = new FixedTenantContext(co); r.Ctx.Override = co;
+        AppClock At(int day) => new(new FixedTime(new DateTime(2031, 6, 1, 8, 0, 0, DateTimeKind.Utc).AddDays(day)));
+        await Entitlements.EnsureCanAddEmployeeAsync(r.Db, tc, At(0)); await r.Db.SaveChangesAsync();
+        await Entitlements.EnsureCanAddEmployeeAsync(r.Db, tc, At(30));                      // day 30 still inside the window (20 working, limit 22)
+        await Assert.ThrowsAsync<DomainException>(() => Entitlements.EnsureCanAddEmployeeAsync(r.Db, tc, At(31)));
     }
 
     [Fact] public async Task TransferRecordIsValidatedAuditedAndPlatformOnly()
@@ -139,3 +182,4 @@ public class TenantOrgSettingsTests
         Assert.Equal("EGP", SettingsService.Defaults["org.currency"]);
     }
 }
+class FixedTime(DateTime utc) : TimeProvider { public override DateTimeOffset GetUtcNow() => new(utc, TimeSpan.Zero); }

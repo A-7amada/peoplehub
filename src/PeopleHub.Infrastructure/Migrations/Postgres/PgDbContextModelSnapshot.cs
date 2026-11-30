@@ -1567,6 +1567,9 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                     b.Property<int>("CompanyId")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("OverCapSince")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<int>("PlanId")
                         .HasColumnType("integer");
 
@@ -5261,9 +5264,29 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                     b.Property<bool>("Active")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("BillingPeriod")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("GraceDays")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("GracePercent")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsFinal")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsQuote")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("MaxActiveEmployees")
                         .HasColumnType("integer");
@@ -5281,6 +5304,9 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                         .ValueGeneratedOnAdd()
                         .HasColumnType("text")
                         .HasDefaultValue("");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

@@ -8,6 +8,16 @@ public class Plan
     public int MaxActiveEmployees { get; set; }
     public decimal MonthlyPrice { get; set; }
     public bool Active { get; set; } = true;
+    /// <summary>US-SUB-001: a price or cap change is a new version (new Code, higher Version). Companies keep the row they were assigned. Prices are "not final" until the owner says so.</summary>
+    public int Version { get; set; } = 1;
+    public string Currency { get; set; } = "EGP";
+    public string BillingPeriod { get; set; } = "Annual";
+    public bool IsFinal { get; set; }
+    /// <summary>Quote-only entry (above 300 employees, Gulf): no price is shown.</summary>
+    public bool IsQuote { get; set; }
+    /// <summary>US-SUB-002 over-cap grace: new employees may be added up to this percent above the cap, for at most GraceDays from the first over-cap day. Approved default 10 and 30.</summary>
+    public int GracePercent { get; set; } = 10;
+    public int GraceDays { get; set; } = 30;
 }
 /// <summary>US-SUB-002 which plan a company is on. A company with no row is unlimited (the behaviour before plans existed).</summary>
 public class CompanySubscription
@@ -17,6 +27,8 @@ public class CompanySubscription
     public int PlanId { get; set; }
     public DateTime Since { get; set; }
     public string AssignedBy { get; set; } = "";
+    /// <summary>First day the company added an employee above its cap under the grace rule. Cleared when headcount is back under the cap.</summary>
+    public DateTime? OverCapSince { get; set; }
 }
 /// <summary>US-SUB-004 monthly usage snapshot: active employees of one company on the day it was recorded. Written once, never updated.</summary>
 public class UsageRecord

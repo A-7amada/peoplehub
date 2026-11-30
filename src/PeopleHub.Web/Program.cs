@@ -207,6 +207,7 @@ using (var scope = app.Services.CreateScope())
     }
     var hrPass = app.Environment.IsDevelopment() ? "Admin123!" : app.Configuration["HR_SEED_PASSWORD"];
     await SeedData.InitializeAsync(db, hrPass, "Demo123!", scope.ServiceProvider.GetRequiredService<AppClock>().Today);
+    await new PeopleHub.Infrastructure.Persistence.SubscriptionAdminService(db, new PeopleHub.Application.Common.Tenancy.FixedTenantContext(isPlatform: true)).EnsureDefaultPlansAsync();
     await PeopleHub.Infrastructure.Persistence.PlatformAuthService.SeedFirstAsync(db, app.Configuration["PLATFORM_ADMIN_EMAIL"], app.Configuration["PLATFORM_ADMIN_PASSWORD"]);
     await scope.ServiceProvider.GetRequiredService<SettingsService>().LoadAsync();
     await AdminService.ReloadCacheAsync(db);

@@ -16,14 +16,23 @@ public sealed class SubscriptionAdminService(AppDbContext db, ITenantContext ten
         var subs = await db.Set<CompanySubscription>().AsNoTracking().ToListAsync(); var plans = await db.Set<Plan>().AsNoTracking().ToDictionaryAsync(x => x.Id);
         return subs.Where(s => plans.ContainsKey(s.PlanId)).ToDictionary(s => s.CompanyId, s => plans[s.PlanId]);
     }
-    public async Task AddPlanAsync(string code, string name, int maxActiveEmployees, decimal monthlyPrice, string actor)
+    public async Task AddPlanAsync(string code, string name, int maxActiveEmployees, decimal monthlyPrice, string actor, int gracePercent = 10, int graceDays = 30)
     {
         Guard(); code = (code ?? "").Trim().ToUpperInvariant(); name = (name ?? "").Trim();
-        if (!CodeRx.IsMatch(code) || name.Length is 0 or > 80 || maxActiveEmployees is < 0 or > 100000 || monthlyPrice is < 0 or > 1000000 || decimal.Round(monthlyPrice, 2) != monthlyPrice) throw new DomainException("err.required");
+        if (!CodeRx.IsMatch(code) || name.Length is 0 or > 80 || maxActiveEmployees is < 0 or > 100000 || monthlyPrice is < 0 or > 1000000 || decimal.Round(monthlyPrice, 2) != monthlyPrice || gracePercent is < 0 or > 100 || graceDays is < 0 or > 365) throw new DomainException("err.required");
         if (await db.Set<Plan>().AnyAsync(x => x.Code == code)) throw new DomainException("err.required");
-        db.Add(new Plan { Code = code, Name = name, MaxActiveEmployees = maxActiveEmployees, MonthlyPrice = monthlyPrice });
+        db.Add(new Plan { Code = code, Name = name, MaxActiveEmployees = maxActiveEmployees, MonthlyPrice = monthlyPrice, GracePercent = gracePercent, GraceDays = graceDays });
         db.Add(new PlatformAuditLog { At = DateTime.UtcNow, Actor = Who(actor), Action = "PlanAdded", CompanyId = 0, TenantSlug = "", Reason = $"{code}: max {maxActiveEmployees} active employees (0 = unlimited), price placeholder {monthlyPrice}" });
         await db.SaveChangesAsync();
+    }
+    /// <summary>US-SUB-001 approved catalogue (Ahmed, 2026-11-30): per month billed annually in EGP, NOT FINAL. Idempotent: a code that exists is never changed. Returns the number added. Runs at start-up with no staff sign-in, so it has no platform guard and is not reachable from a request.</summary>
+    public async Task<int> EnsureDefaultPlansAsync()
+    {
+        var defaults = new (string Code, string Name, int Cap, decimal Price, bool Quote)[] { ("STARTER", "Starter (up to 25 employees)", 25, 900m, false), ("GROWTH", "Growth (up to 100 employees)", 100, 2900m, false), ("BUSINESS", "Business (up to 300 employees)", 300, 7500m, false), ("QUOTE", "Above 300 employees or Gulf: quote only", 0, 0m, true) };
+        var have = (await db.Set<Plan>().Select(p => p.Code).ToListAsync()).ToHashSet(); var n = 0;
+        foreach (var d in defaults.Where(d => !have.Contains(d.Code))) { db.Add(new Plan { Code = d.Code, Name = d.Name, MaxActiveEmployees = d.Cap, MonthlyPrice = d.Price, IsQuote = d.Quote, Currency = "EGP", BillingPeriod = "Annual", IsFinal = false }); n++; }
+        if (n > 0) db.Add(new PlatformAuditLog { At = DateTime.UtcNow, Actor = "system", Action = "PlansSeeded", CompanyId = 0, TenantSlug = "", Reason = $"{n} default plan(s) added; prices are not final" });
+        await db.SaveChangesAsync(); return n;
     }
     public async Task AssignAsync(int companyId, int? planId, string actor, string reason)
     {

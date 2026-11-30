@@ -97,7 +97,7 @@ public class EmployeeService(IRepository repo, AccessScope scope, ICurrentUser m
     private async Task SaveCoreAsync(Employee model, string? reason)
     {
         RequireHr();
-        if (model.Id == 0) await PeopleHub.Application.Modules.Platform.Entitlements.EnsureCanAddEmployeeAsync(repo, tenant);
+        if (model.Id == 0) await PeopleHub.Application.Modules.Platform.Entitlements.EnsureCanAddEmployeeAsync(repo, tenant, clock);
         model.FullNameAr ??= ""; model.NationalId ??= ""; model.MaritalStatus ??= ""; model.Nationality ??= "Egyptian";
         model.Address ??= ""; model.Phone ??= ""; model.BankName ??= ""; model.Iban ??= ""; model.InsuranceNumber ??= "";
         if (!me.Can(Perm.EmpPay))
