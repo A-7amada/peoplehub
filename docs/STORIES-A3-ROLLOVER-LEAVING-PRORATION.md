@@ -44,3 +44,16 @@ Stories and test cases above were written first, then implemented.
 - NEW-05: built. LeaveRollover service (preview, run, CSV), page /LeaveRollover, linked from the encashment page. Tests: LeaveRolloverTests (TC-NEW-05-1, 2, 3, 5, 7). Not covered: 4 (tenant timezone date) and 6 (failing tenant isolation) are not new code here; the scheduler wrapper TenantJobs already isolates tenants. No automatic scheduled run yet, HR runs it from the page.
 - PH2-004 part 2: PARTIAL. The amount (wage / 30, 2 decimals) already exists as the leave line of the settlement estimate and is now tested (LeaveEncashmentAmountTests, TC-PH2-004b-1, 2, 5). NOT built: the Leave.Encash.Basis setting, in-service refusal (would change the existing days-only in-service flow), HR plus Finance approvers. Status stays Partial.
 - Statuses are not relabelled by this batch.
+
+## PH2-004 part 2 remainder (written first, 2026-11-30, Main decision 14:09)
+Epic E5 Leave and time off. Feature E5.F2 Encashment. Sprint S4.
+- Story: As HR, I want an end-of-service leave encashment to need an HR approval and then a different Finance approval, and I want to choose whether in-service encashment is allowed at all, so that payouts are controlled and the policy is mine to set.
+- Decision (Main relaying Ahmed's standing ask, 2026-11-30 14:09): the Basis setting defaults to the PERMISSIVE value so today's in-service days-only flow keeps working. Documented for Ahmed's review. The approved default of 2026-11-25 (end of service only) is selectable as EndOfServiceOnly.
+- Acceptance criteria:
+  1. Setting Leave.Encash.Basis has two values: InServiceAndEndOfService (default, no behaviour change) and EndOfServiceOnly. Changing it needs settings access and a step-up, and is audited.
+  2. With EndOfServiceOnly, a request for an employee who is still working is refused. With the default it is allowed as today.
+  3. A request for an employee who has left (Resigned, Terminated, Retired) needs two approvals: HR (LeaveAdmin) first, then Finance (PayFinance) by a different person from the requester and from the HR approver. The days are deducted only at the final approval.
+  4. An in-service request keeps the single approval it has today.
+  5. The settlement estimate keeps its leave line at monthly wage / 30 (tested in TC-PH2-004b-1, 2, 5). No payout is made by the system.
+  6. All steps are audited. No schema change: the first approval is recorded as status HrApproved and the HR approver and note are kept in the decision note.
+- Test cases: TC-PH2-004b-3 I default Basis allows in-service. TC-PH2-004b-4 I EndOfServiceOnly refuses an in-service request. TC-PH2-004b-6 I leaver request needs HR then Finance, days deducted only at the end. TC-PH2-004b-7 I same person cannot do both steps, and the requester cannot approve. TC-PH2-004b-8 I Finance without HR approval is refused. TC-PH2-004b-9 I Basis change needs access and is audited. TC-PH2-004b-10 I in-service request stays single-step.
