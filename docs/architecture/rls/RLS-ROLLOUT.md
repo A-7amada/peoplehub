@@ -19,3 +19,11 @@ Status 2026-11-30: proven on the Neon test branch `rls-test`. Production NOT yet
 ## Known limits
 - The bypass is a session setting for platform staff and jobs (counted and logged), not a separate DB role and not a DB audit row. It guards against coding mistakes, not an attacker who can run arbitrary SQL as the app role.
 - New companies get a default shift, not holiday copies (holidays differ by country).
+
+## Incident 2026-11-30 (first production attempt, rolled back)
+- Symptom: after switching production to the direct host and the non-owner role with RLS_TENANT_CONTEXT=on, the login page returned 500 after the 30 s command timeout. RLS policy had not been applied yet. Rolled back within minutes (original pooled owner connection restored); production healthy.
+- Cause (reproduced on the test branch in Production mode, pool size 5): DbKeyRing ran CREATE TABLE IF NOT EXISTS "DataProtectionKeys" on every connection. That statement needs CREATE on the schema even when the table exists, which a non-owner role does not have, so the data protection key ring could not load. Development mode does not use this key ring, which is why the earlier local runs passed.
+- Fix: DbKeyRing creates the table only when to_regclass says it is missing. Re-run after the fix: login 200 with the non-owner role, flag on, pool 5.
+- Lesson: rehearse in Production mode with production-like settings, not only Development.
+- Retry conditions (Ahmed's, plus Main 12:04): fresh backup branch, minimal outage window, rollback ready: restore the pooled owner POSTGRES_CONNECTION, set RLS_TENANT_CONTEXT off, run rls-rollback.sql if the policy was applied.
+- Future releases with a migration need an owner connection for the migration step (a non-owner role cannot alter the schema).

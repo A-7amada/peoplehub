@@ -19,6 +19,8 @@ public sealed class DbKeyRing : IXmlRepository
     async Task<Npgsql.NpgsqlConnection> OpenAsync()
     {
         var c = new Npgsql.NpgsqlConnection(_connection); await c.OpenAsync();
+        // A non-owner application role (row-level security rollout) has no CREATE right on the schema, and CREATE TABLE IF NOT EXISTS needs it even when the table exists. So create only when the table is missing.
+        await using (var chk = new Npgsql.NpgsqlCommand("SELECT to_regclass('\"DataProtectionKeys\"') IS NOT NULL", c)) { if ((bool)(await chk.ExecuteScalarAsync())!) return c; }
         await using var cmd = new Npgsql.NpgsqlCommand("CREATE TABLE IF NOT EXISTS \"DataProtectionKeys\" (\"FriendlyName\" text PRIMARY KEY, \"Payload\" text NOT NULL, \"CreatedAt\" timestamptz NOT NULL DEFAULT now())", c);
         await cmd.ExecuteNonQueryAsync(); return c;
     }
