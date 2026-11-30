@@ -89,7 +89,7 @@ public class PlatformController(Loc loc, PlatformAuthService auth, TenantAdminSe
     {
         if (!IsStaff) return Forbid();
         ViewBag.Audit = await tenants.AuditAsync();
-        ViewBag.Plans = await subs.PlansAsync(); ViewBag.Assign = await subs.AssignmentsAsync(); ViewBag.Usage = await subs.UsageAsync(); ViewBag.Transfers = await subs.TransfersAsync();
+        ViewBag.States = await subs.StatesAsync(clock.Today); ViewBag.DueList = await subs.DeletionDueListAsync(clock.Today); ViewBag.Plans = await subs.PlansAsync(); ViewBag.Assign = await subs.AssignmentsAsync(); ViewBag.Usage = await subs.UsageAsync(); ViewBag.Transfers = await subs.TransfersAsync();
         return View(await tenants.ListAsync());
     }
 
@@ -124,6 +124,17 @@ public class PlatformController(Loc loc, PlatformAuthService auth, TenantAdminSe
     }
     [Authorize, HttpPost] public Task<IActionResult> AddPlan(string code, string name, int maxActiveEmployees, decimal monthlyPrice) => Sub(() => subs.AddPlanAsync(code, name, maxActiveEmployees, monthlyPrice, User.Identity?.Name ?? ""));
     [Authorize, HttpPost] public Task<IActionResult> AssignPlan(int companyId, int? planId, string reason) => Sub(() => subs.AssignAsync(companyId, planId, User.Identity?.Name ?? "", reason));
+    [Authorize, HttpPost] public Task<IActionResult> SubPayment(int companyId, string reason) => Sub(() => subs.RecordPaymentAsync(companyId, User.Identity?.Name ?? "", reason, clock.Today));
+    [Authorize, HttpPost] public Task<IActionResult> SubPastDue(int companyId, string reason) => Sub(() => subs.MarkPastDueAsync(companyId, User.Identity?.Name ?? "", reason, clock.Today));
+    [Authorize, HttpPost] public Task<IActionResult> SubHold(int companyId, bool on, string reason) => Sub(() => subs.SetLegalHoldAsync(companyId, on, User.Identity?.Name ?? "", reason));
+    [Authorize, HttpPost] public Task<IActionResult> SubChange(int companyId, int planId, string reason) => Sub(async () => await subs.ChangePlanAsync(companyId, planId, await subs.ActiveCountAsync(companyId), User.Identity?.Name ?? "", reason));
+    [Authorize, HttpPost] public async Task<IActionResult> SubPreview(int companyId, int planId)
+    {
+        if (!IsStaff) return Forbid();
+        try { var p = await subs.PreviewChangeAsync(companyId, planId, await subs.ActiveCountAsync(companyId), 30 - Math.Min(29, clock.Today.Day - 1)); TempData["ok"] = (p.IsUpgrade ? $"Upgrade now, extra for the rest of the month: {p.ExtraNow:0.00}" : "Downgrade at renewal, no refund (credit only)") + (p.Fits ? "" : ". Does NOT fit the current headcount: it will be refused") + ". Not final."; }
+        catch (DomainException e) { TempData["err"] = loc[e.Message]; }
+        return RedirectToAction(nameof(Index));
+    }
     [Authorize, HttpPost] public Task<IActionResult> RecordTransfer(int companyId, decimal amount, string reference, DateTime receivedOn) => Sub(() => subs.RecordTransferAsync(companyId, amount, reference, receivedOn, User.Identity?.Name ?? ""));
     [Authorize, HttpPost] public Task<IActionResult> RecordUsage(int year, int month) => Sub(async () => { await subs.RecordUsageAsync(year, month); });
 }

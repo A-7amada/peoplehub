@@ -44,6 +44,9 @@ public sealed class SubscriptionAdminService(AppDbContext db, ITenantContext ten
     }
     void AuditOf(string actor, string action, Tenant t, string reason) => db.Add(new PlatformAuditLog { At = DateTime.UtcNow, Actor = Sys(actor), Action = action, CompanyId = t.Id, TenantSlug = t.Slug, Reason = reason });
     static string Need(string? reason) { reason = (reason ?? "").Trim(); if (reason.Length is < 3 or > 500) throw new DomainException("err.tenantReason"); return reason; }
+    public async Task<int> ActiveCountAsync(int companyId) { Guard(); return (await db.Set<Employee>().IgnoreQueryFilters().Where(e => EF.Property<int>(e, "TenantId") == companyId).ToListAsync()).Count(e => e.IsWorking); }
+    public async Task<Dictionary<int, (SubscriptionState State, bool Hold, int? Pending)>> StatesAsync(DateTime today)
+    { Guard(); return (await db.Set<CompanySubscription>().AsNoTracking().ToListAsync()).ToDictionary(s => s.CompanyId, s => (SubscriptionRules.StateFor(today, s.Since, s.IsPaid, s.PastDueSince), s.LegalHold, s.PendingPlanId)); }
     public async Task<SubscriptionState> StateAsync(int companyId, DateTime today)
     {
         var s = await db.Set<CompanySubscription>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == companyId);
