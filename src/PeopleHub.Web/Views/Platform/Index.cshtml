@@ -30,8 +30,8 @@
 @{ var plans = (List<Plan>)ViewBag.Plans; var assign = (Dictionary<int, Plan>)ViewBag.Assign; var usage = (List<UsageRecord>)ViewBag.Usage; }
 <div class="card" style="margin-top:22px;padding:20px"><h2 style="font-size:1.15rem">@(ar ? "الخطط والاشتراكات" : "Plans and subscriptions")</h2>
 <p class="faint small">@(ar ? "الأسعار هنا أرقام مؤقتة يحددها المالك ولا يصدر منها أي فواتير أو تحصيل. حد الموظفين النشطين 0 يعني غير محدود. شركة بلا خطة غير محدودة. الحد يمنع إضافة موظف جديد فقط. توضيحي." : "Prices are placeholder numbers for the owner. Nothing is invoiced or collected from them. A limit of 0 active employees means unlimited. A company without a plan is unlimited. The limit only blocks adding a new employee. Illustrative.")</p>
-<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@(ar ? "الرمز" : "Code")</th><th>@(ar ? "الاسم" : "Name")</th><th>@(ar ? "حد الموظفين" : "Max active employees")</th><th>@(ar ? "السعر المؤقت" : "Placeholder price")</th></tr></thead><tbody>
-@foreach (var p in plans) { <tr><td><code>@p.Code</code></td><td>@p.Name</td><td>@(p.MaxActiveEmployees == 0 ? (ar ? "غير محدود" : "Unlimited") : p.MaxActiveEmployees.ToString())</td><td>@p.MonthlyPrice.ToString("0.00")</td></tr> }
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@(ar ? "الرمز" : "Code")</th><th>@(ar ? "الاسم" : "Name")</th><th>@(ar ? "حد الموظفين" : "Max active employees")</th><th>@(ar ? "السعر (غير نهائي)" : "Price (not final)")</th><th>@(ar ? "العملة / الفترة" : "Currency / period")</th></tr></thead><tbody>
+@foreach (var p in plans) { <tr><td><code>@p.Code</code></td><td>@p.Name</td><td>@(p.MaxActiveEmployees == 0 ? (ar ? "غير محدود" : "Unlimited") : p.MaxActiveEmployees.ToString())</td><td>@(p.IsQuote ? (ar ? "بعرض سعر" : "Quote") : p.MonthlyPrice.ToString("0.00"))</td><td>@p.Currency / @p.BillingPeriod</td></tr> }
 @if (plans.Count == 0) { <tr><td colspan="4">@(ar ? "لا توجد خطط." : "No plans.")</td></tr> }
 </tbody></table></div>
 <form method="post" action="/Platform/AddPlan" asp-antiforgery="true" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">

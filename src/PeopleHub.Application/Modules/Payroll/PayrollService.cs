@@ -187,13 +187,16 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
     public const string DistinctKey = "Payroll.DistinctApprovers";
     /// <summary>US-PH1-009 optional strict separation: when on, the Finance approver must differ from the HR reviewer, and the finalizer from both. Default off (the preparer rules always apply). Illustrative, not independently reviewed.</summary>
     public async Task<bool> DistinctApproversAsync() => (await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x => x.Key == DistinctKey)))?.Value == "true";
-    public Task SetDistinctApproversAsync(bool on) => repo.AtomicAsync(async () =>
+    public Task SetDistinctApproversAsync(bool on, string? reason = null) => repo.AtomicAsync(async () =>
     {
         if (!me.Can(Perm.AdmSettings)) throw new DomainException("err.forbidden");
+        reason = reason?.Trim();
+        // US-PH1-009: turning the separation OFF is an audited override and needs a reason.
+        if (!on && (reason is null || reason.Length is < 3 or > 500)) throw new DomainException("err.tenantReason");
         var row = await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x => x.Key == DistinctKey));
         if (row == null) { row = new() { Key = DistinctKey }; repo.Add(row); }
         row.Value = on ? "true" : "false";
-        audit.Log("PayrollDistinctApprovers", "Setting", DistinctKey, on ? "On: HR reviewer, Finance approver and finalizer must be different people; applies to approvals made after this change" : "Off: only the preparer is kept apart from approval; applies to approvals made after this change");
+        audit.Log("PayrollDistinctApprovers", "Setting", DistinctKey, on ? "On: HR reviewer, Finance approver and finalizer must be different people; applies to approvals made after this change" : "Off (override, reason: " + reason + "): only the preparer is kept apart from approval; applies to approvals made after this change");
         await repo.SaveAsync();
     });
     private async Task RequireDistinctAsync(PayrollRun r, params string[] earlier)

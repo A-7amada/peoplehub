@@ -102,6 +102,15 @@ public class SubscriptionPlanTests
         await Assert.ThrowsAsync<DomainException>(() => Entitlements.EnsureCanAddEmployeeAsync(r.Db, tc, day1));
     }
 
+    [Fact] public async Task NewCompaniesStartWithDistinctPayrollApproversOnAndDemoCompanyHasNoRow()
+    {
+        await using var r = await new Rig().Init();
+        var co = await r.Company("strictco");
+        var rows = await r.Db.Set<AppSetting>().IgnoreQueryFilters().Where(x => x.Key == "Payroll.DistinctApprovers").ToListAsync();
+        Assert.Single(rows); Assert.Equal("true", rows[0].Value);
+        Assert.Equal(co, (int)r.Db.Entry(rows[0]).Property("TenantId").CurrentValue!);
+    }
+
     [Fact] public async Task GraceEndsAfterThirtyDays()
     {
         await using var r = await new Rig().Init();

@@ -44,7 +44,7 @@ public class PayrollDistinctApproversTests
  {
   await using var d = await Db();
   await Assert.ThrowsAsync<DomainException>(() => Pay(d, "x@example.local", false).SetDistinctApproversAsync(true));
-  await Pay(d, "owner@example.local").SetDistinctApproversAsync(true); await Pay(d, "owner@example.local").SetDistinctApproversAsync(false);
+  await Pay(d, "owner@example.local").SetDistinctApproversAsync(true); await Assert.ThrowsAsync<DomainException>(() => Pay(d, "owner@example.local").SetDistinctApproversAsync(false)); await Pay(d, "owner@example.local").SetDistinctApproversAsync(false, "tiny company, two people");
   Assert.Equal(2, await d.Set<AuditLog>().CountAsync(a => a.Action == "PayrollDistinctApprovers"));
   Assert.False(await Pay(d, "owner@example.local").DistinctApproversAsync());
  }
