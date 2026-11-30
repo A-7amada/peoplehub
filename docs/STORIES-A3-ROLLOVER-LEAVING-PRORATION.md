@@ -1,0 +1,39 @@
+# Batch A3 (Sprint S4): stories, acceptance criteria and test cases, written BEFORE implementation (2026-11-30)
+
+Process rule: stories, criteria and test cases first, filed under Epic > Feature > Sprint (see BACKLOG-EPICS-FEATURES-SPRINTS.md). Free infrastructure only (internal scheduler, our own Postgres, no paid service).
+Values below come from the defaults Ahmed approved on 2026-11-25 (DEFAULTS-APPROVED-2026-11-25-ar.md: LEV-005, PAY-002, PAY-003) and are labelled "illustrative, not legally validated". They are configuration with those defaults, not new policy. Nothing is paid out by the system.
+
+## NEW-05 Carry-forward and expiry at year rollover (stories already in STORIES-APPLY-NOW-9.md)
+- Epic E5, Feature E5.F3, Sprint S4. Build: per-tenant rollover run on the rollover date by the internal scheduler (TenantJobs), preview page, downloadable CSV report, idempotent, per-tenant failure isolation. Test cases TC-NEW-05-1 to 6 as already written.
+- Implementation note: the engine (carry-forward, expiry, ledger, idempotency) exists (LeaveAccrualExpiryTests, LeaveAccrualServiceTests). Add the run orchestration, preview and report.
+
+## US-PH2-009 (part 2) Leaving-month proration and terminal-period eligibility
+- Epic E7 Payroll and compensation. Feature E7.F2 Proration and settlement. Sprint S4. Overlaps PAY-002, PAY-003.
+- Gap analysis: joining-month proration is built (Payroll.ProrateJoiningMonth, default off). Leaving month is not: an employee who leaves mid-month is excluded or paid in full depending on status at month end.
+- Story: As a payroll officer, I want an employee who leaves in the middle of a month to be paid for the days worked in that month (month = 30 days), so that nobody is over or under paid.
+- Acceptance criteria:
+  1. Setting Payroll.ProrateLeavingMonth, default off (previous behaviour). When on, an employee with a termination date inside the month is included in the run.
+  2. Basic and fixed allowances are paid for calendar days from month start (or hire date) to the termination date, over 30, capped at 1.
+  3. An employee terminated before the month starts, or never active in it, is not included.
+  4. Joining and leaving in the same month is paid for the days between, over 30.
+  5. The setting is changed only with AdmSettings plus step-up and is audited; the run records that proration was applied (visible on the line).
+  6. Recalculating a run gives the same numbers (idempotent); other tenants are unaffected.
+  7. Label on the setting and the line: "illustrative, not legally validated".
+- Test cases: TC-PH2-009b-1 U leaving day 15 gives 15/30. TC-PH2-009b-2 U leaving on the last day gives 30/30 (cap). TC-PH2-009b-3 U joined and left in the same month. TC-PH2-009b-4 I terminated before month start is excluded. TC-PH2-009b-5 I default off keeps previous result. TC-PH2-009b-6 I recalculation idempotent. TC-PH2-009b-7 I setting audited and needs step-up. TC-PH2-009b-8 I second tenant unaffected.
+
+## US-PH2-004 (part 2) End-of-service leave encashment amount
+- Epic E5 Leave and time off. Feature E5.F2 Encashment. Sprint S4. Overlaps LEV-005, US-PH2-013.
+- Gap analysis: an encashment approval record exists (days only, yearly maximum, default 0 = off, deduction ledger). No amount is computed, and the approved default says cash is allowed only at end of service.
+- Story: As HR, I want the monetary value of unused leave at end of service computed by the approved rule and approved by HR and Finance, so that the settlement shows a clear amount.
+- Acceptance criteria:
+  1. Setting Leave.Encash.Basis, default "EndOfServiceOnly". An encashment request for an employee who is still in service is refused when the basis is EndOfServiceOnly.
+  2. Day rate = monthly wage / 30 (wage = basic plus fixed allowances, the same basis as the settlement). Amount = approved days x day rate, rounded to 2 decimals, in the company currency.
+  3. The amount is computed and stored when the request is approved, with the rate and basis shown on the record.
+  4. Two different approvers are required (HR and Finance roles), neither being the requester; the existing different-person rule stays.
+  5. The settlement estimate includes the approved encashment amount as a separate line.
+  6. Nothing is paid by the system; the page says the amount is an estimate for the settlement and "illustrative, not legally validated".
+  7. All steps are audited; other tenants are unaffected.
+- Test cases: TC-PH2-004b-1 U day rate = wage / 30. TC-PH2-004b-2 U rounding to 2 decimals. TC-PH2-004b-3 I in-service request refused. TC-PH2-004b-4 I second approver (Finance) required, same person refused. TC-PH2-004b-5 I settlement estimate shows the line. TC-PH2-004b-6 I audit rows. TC-PH2-004b-7 I tenant isolation.
+
+## Status rule
+Statuses stay as in the audit table until each story's criteria are implemented, tested and live. PH2-004 and PH2-009 may then be marked "Done, illustrative, not legally validated" (Ahmed, relayed by Main and verified in phone_messages on 2026-11-29 23:49). NEW-05 may be marked Done once the live check passes.

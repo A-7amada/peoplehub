@@ -191,3 +191,7 @@ Sprint = planning bucket (order of work), not a time box. S0 to S8 are Group A (
 **S8 Remaining not-done (free)** (4): US-PH2-006, US-PH3-013, US-PH3-016, US-PH3-017
 
 **SB Blocked: paid, owner, specialist, hardware** (19): US-PH1-003, US-PH1-006, US-PH3-003, US-PH1-005, US-PH1-008, US-PH2-012, US-PH3-018, US-PH2-007, US-PH2-011, US-PH2-014, US-PH2-018, US-PH3-001, US-PH3-002, US-PH3-004, US-PH3-005, US-PH3-006, US-PH3-014, US-SUB-005, US-SUB-006
+
+
+## Update 2026-11-30 (batch A3, Sprint S4)
+Stories, criteria and test cases for NEW-05, US-PH2-009 part 2 (leaving-month proration) and US-PH2-004 part 2 (end-of-service encashment amount) are in `STORIES-A3-ROLLOVER-LEAVING-PRORATION.md`, written before implementation. Statuses unchanged.
