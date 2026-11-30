@@ -1,0 +1,16 @@
+# Batch A5 stories (written before code, 2026-11-30)
+Illustrative, not legally validated. Epics > Features > Sprints.
+
+## US-PH3-008 part 3: second-person publish rule
+- Epic E10 Workflow and approvals. Feature E10.F3 Workflow change control. Sprint S5.
+- Gap: the audit row for US-PH3-008 lists "second-person publish rule" as missing. Draft and publish exist (WorkflowDrafts). Today the person who edited a draft can publish it.
+- Story: As an owner, I want an option that a workflow change must be published by someone other than the people who edited the draft, so that no single admin can change approval routing alone.
+- Decision for the default: OFF (no behaviour change). The setting Workflow.PublishSecondPerson is configurable. Recorded for Ahmed's review.
+- Acceptance criteria:
+  1. Setting Workflow.PublishSecondPerson (default off). Changing it needs the workflow admin permission and a step-up, and is audited.
+  2. When on, publishing a draft is refused if the publisher is the draft creator or the last editor.
+  3. When on, a different workflow admin can publish, and the audit row names the draft author and the publisher.
+  4. When off, behaviour is exactly as today.
+  5. The draft page shows the rule state and, when on and the viewer is the author, that someone else must publish.
+- Test cases: TC-PH3-008c-1 I default off, author can publish. TC-PH3-008c-2 I on, author refused. TC-PH3-008c-3 I on, last editor refused even if not the creator. TC-PH3-008c-4 I on, a different admin publishes and the audit names both. TC-PH3-008c-5 I setting change needs access and is audited.
+- Not in this part: scheduled (effective-dated) publish. It stays open (owner decision on how the schedule should apply to requests in flight).
