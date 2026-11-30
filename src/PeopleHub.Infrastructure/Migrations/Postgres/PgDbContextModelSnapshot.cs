@@ -1567,8 +1567,23 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                     b.Property<int>("CompanyId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("LegalHold")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LegalHoldReason")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("OverCapSince")
                         .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("PastDueSince")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int?>("PendingPlanId")
+                        .HasColumnType("integer");
 
                     b.Property<int>("PlanId")
                         .HasColumnType("integer");
@@ -1580,6 +1595,9 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                         .HasDefaultValue("");
 
                     b.Property<DateTime>("Since")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("SuspendedOn")
                         .HasColumnType("timestamp without time zone");
 
                     b.HasKey("Id");

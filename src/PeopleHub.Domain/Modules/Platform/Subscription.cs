@@ -29,6 +29,17 @@ public class CompanySubscription
     public string AssignedBy { get; set; } = "";
     /// <summary>First day the company added an employee above its cap under the grace rule. Cleared when headcount is back under the cap.</summary>
     public DateTime? OverCapSince { get; set; }
+    /// <summary>US-SUB-003: set when platform staff record a payment. Cleared state is a trial (Since is the trial start).</summary>
+    public bool IsPaid { get; set; }
+    /// <summary>First day of non-payment. Null when the company is not past due.</summary>
+    public DateTime? PastDueSince { get; set; }
+    /// <summary>Day the company reached the Suspended state (set by the lifecycle evaluation).</summary>
+    public DateTime? SuspendedOn { get; set; }
+    /// <summary>US-SUB-009: a legal hold stops deletion-due listing. Needs a reason.</summary>
+    public bool LegalHold { get; set; }
+    public string? LegalHoldReason { get; set; }
+    /// <summary>US-SUB-007: a downgrade chosen now applies at renewal. Credit only, no refund.</summary>
+    public int? PendingPlanId { get; set; }
 }
 /// <summary>US-SUB-004 monthly usage snapshot: active employees of one company on the day it was recorded. Written once, never updated.</summary>
 public class UsageRecord

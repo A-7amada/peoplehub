@@ -137,6 +137,61 @@ public class SubscriptionPlanTests
         await Assert.ThrowsAsync<DomainException>(() => r.Subs(false).TransfersAsync());
         Assert.Single(await r.Db.Set<PlatformAuditLog>().Where(a => a.Action == "TransferRecorded").ToListAsync());
     }
+    // ---- US-SUB-003/007/008/009 lifecycle (illustrative, not final)
+    async Task<(int co, int small, int big)> Setup(Rig r, int working)
+    {
+        await r.Subs().AddPlanAsync("LC-S", "Small", 5, 100m, "staff", 0, 0); await r.Subs().AddPlanAsync("LC-B", "Big", 50, 400m, "staff", 0, 0);
+        var plans = await r.Subs().PlansAsync(); var s = plans.Single(p => p.Code == "LC-S").Id; var b = plans.Single(p => p.Code == "LC-B").Id;
+        var co = await r.Company("lc" + working); await r.AddWorking(co, working); await r.Subs().AssignAsync(co, s, "staff", "pilot");
+        return (co, s, b);
+    }
+    [Fact] public async Task TrialThenReadOnlyThenPaymentRestoresActive()
+    {
+        await using var r = await new Rig().Init(); var (co, _, _) = await Setup(r, 1);
+        var since = (await r.Db.Set<CompanySubscription>().SingleAsync(x => x.CompanyId == co)).Since;
+        Assert.Equal(SubscriptionState.Trial, await r.Subs().StateAsync(co, since.AddDays(13)));
+        Assert.Equal(SubscriptionState.ReadOnly, await r.Subs().StateAsync(co, since.AddDays(14)));
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs().RecordPaymentAsync(co, "staff", "", since));
+        await r.Subs().RecordPaymentAsync(co, "staff", "bank transfer received", since.AddDays(20));
+        Assert.Equal(SubscriptionState.Active, await r.Subs().StateAsync(co, since.AddDays(200)));
+        Assert.True(await r.Db.Set<PlatformAuditLog>().AnyAsync(a => a.Action == "PaymentRecorded" && a.CompanyId == co));
+    }
+    [Fact] public async Task PastDueWindowsSuspendByScheduler()
+    {
+        await using var r = await new Rig().Init(); var (co, _, _) = await Setup(r, 1);
+        var day0 = new DateTime(2026, 12, 1);
+        await r.Subs().RecordPaymentAsync(co, "staff", "paid first", day0); await r.Subs().MarkPastDueAsync(co, "staff", "invoice unpaid", day0);
+        Assert.Equal(SubscriptionState.PastDue, await r.Subs().StateAsync(co, day0.AddDays(14)));
+        Assert.Equal(SubscriptionState.ReadOnly, await r.Subs().StateAsync(co, day0.AddDays(15)));
+        Assert.Equal(SubscriptionState.ReadOnly, await r.Subs().StateAsync(co, day0.AddDays(44)));
+        Assert.Equal(SubscriptionState.Suspended, await r.Subs().StateAsync(co, day0.AddDays(45)));
+        await r.Subs().EvaluateAllAsync(day0.AddDays(7)); await r.Subs().EvaluateAllAsync(day0.AddDays(7));
+        Assert.Equal(1, await r.Db.Set<PlatformAuditLog>().CountAsync(a => a.Action == "PastDueReminder" && a.Reason.StartsWith("Day 7 ")));
+        await r.Subs().EvaluateAllAsync(day0.AddDays(45));
+        var sub = await r.Db.Set<CompanySubscription>().SingleAsync(x => x.CompanyId == co);
+        Assert.Equal(day0.AddDays(45), sub.SuspendedOn); Assert.Equal("system", (await r.Db.Set<PlatformAuditLog>().SingleAsync(a => a.Action == "LifecycleSuspended")).Actor);
+    }
+    [Fact] public async Task UpgradeProratesDowngradeIsScheduledAndRefusedWhenHeadcountDoesNotFit()
+    {
+        await using var r = await new Rig().Init(); var (co, small, big) = await Setup(r, 4);
+        var pv = await r.Subs().PreviewChangeAsync(co, big, 4, 15); Assert.True(pv.IsUpgrade); Assert.Equal(150m, pv.ExtraNow);
+        await r.Subs().ChangePlanAsync(co, big, 4, "staff", "growth"); Assert.Equal(big, (await r.Db.Set<CompanySubscription>().SingleAsync(x => x.CompanyId == co)).PlanId);
+        await r.Subs().ChangePlanAsync(co, small, 4, "staff", "downsizing");
+        var sub = await r.Db.Set<CompanySubscription>().SingleAsync(x => x.CompanyId == co); Assert.Equal(big, sub.PlanId); Assert.Equal(small, sub.PendingPlanId);
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs().ChangePlanAsync(co, small, 6, "staff", "too many people"));
+    }
+    [Fact] public async Task DeletionDueListRespectsLegalHoldAndNeverDeletes()
+    {
+        await using var r = await new Rig().Init(); var (co, _, _) = await Setup(r, 1);
+        var d0 = new DateTime(2026, 12, 1); await r.Subs().MarkPastDueAsync(co, "staff", "unpaid", d0); await r.Subs().EvaluateAllAsync(d0.AddDays(45));
+        Assert.Empty(await r.Subs().DeletionDueListAsync(d0.AddDays(45 + 90)));
+        Assert.Single(await r.Subs().DeletionDueListAsync(d0.AddDays(45 + 91)));
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs().SetLegalHoldAsync(co, true, "staff", "x"));
+        await r.Subs().SetLegalHoldAsync(co, true, "staff", "court order 123");
+        Assert.Empty(await r.Subs().DeletionDueListAsync(d0.AddDays(500)));
+        Assert.True(await r.Db.Set<Tenant>().AnyAsync(t => t.Id == co));
+        await Assert.ThrowsAsync<DomainException>(() => r.Subs(false).DeletionDueListAsync(d0));
+    }
 }
 
 /// <summary>US-SUB-004 automatic monthly capture and US-SUB-010 company-facing view isolation.</summary>
@@ -191,4 +246,4 @@ public class TenantOrgSettingsTests
         Assert.Equal("EGP", SettingsService.Defaults["org.currency"]);
     }
 }
-class FixedTime(DateTime utc) : TimeProvider { public override DateTimeOffset GetUtcNow() => new(utc, TimeSpan.Zero); }
+class FixedTime(DateTime utc) : TimeProvider { public override DateTimeOffset GetUtcNow() => new(utc, TimeSpan.Zero);  }

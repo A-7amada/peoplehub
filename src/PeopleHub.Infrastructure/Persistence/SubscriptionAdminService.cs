@@ -34,6 +34,76 @@ public sealed class SubscriptionAdminService(AppDbContext db, ITenantContext ten
         if (n > 0) db.Add(new PlatformAuditLog { At = DateTime.UtcNow, Actor = "system", Action = "PlansSeeded", CompanyId = 0, TenantSlug = "", Reason = $"{n} default plan(s) added; prices are not final" });
         await db.SaveChangesAsync(); return n;
     }
+    // ---- US-SUB-003/007/008/009 lifecycle. Dates in, no clock: tests pass the day. Nothing here deletes data. Illustrative, not final.
+    static string Sys(string? a) => string.IsNullOrWhiteSpace(a) ? "system" : a.Trim();
+    async Task<(CompanySubscription Sub, Tenant T)> SubOf(int companyId)
+    {
+        var t = await db.Set<Tenant>().FirstOrDefaultAsync(x => x.Id == companyId) ?? throw new DomainException("err.notFound");
+        var s = await db.Set<CompanySubscription>().FirstOrDefaultAsync(x => x.CompanyId == companyId) ?? throw new DomainException("err.notFound");
+        return (s, t);
+    }
+    void AuditOf(string actor, string action, Tenant t, string reason) => db.Add(new PlatformAuditLog { At = DateTime.UtcNow, Actor = Sys(actor), Action = action, CompanyId = t.Id, TenantSlug = t.Slug, Reason = reason });
+    static string Need(string? reason) { reason = (reason ?? "").Trim(); if (reason.Length is < 3 or > 500) throw new DomainException("err.tenantReason"); return reason; }
+    public async Task<SubscriptionState> StateAsync(int companyId, DateTime today)
+    {
+        var s = await db.Set<CompanySubscription>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == companyId);
+        return s == null ? SubscriptionState.Active : SubscriptionRules.StateFor(today, s.Since, s.IsPaid, s.PastDueSince);
+    }
+    public async Task RecordPaymentAsync(int companyId, string actor, string reason, DateTime today)
+    {
+        Guard(); reason = Need(reason); var (s, t) = await SubOf(companyId);
+        s.IsPaid = true; s.PastDueSince = null; s.SuspendedOn = null;
+        AuditOf(actor, "PaymentRecorded", t, "Payment recorded, company is Active again: " + reason); await db.SaveChangesAsync();
+    }
+    public async Task MarkPastDueAsync(int companyId, string actor, string reason, DateTime today)
+    {
+        Guard(); reason = Need(reason); var (s, t) = await SubOf(companyId);
+        s.PastDueSince ??= today.Date; AuditOf(actor, "MarkedPastDue", t, $"Past due since {s.PastDueSince:yyyy-MM-dd}: " + reason); await db.SaveChangesAsync();
+    }
+    public async Task SetLegalHoldAsync(int companyId, bool on, string actor, string reason)
+    {
+        Guard(); reason = Need(reason); var (s, t) = await SubOf(companyId);
+        s.LegalHold = on; s.LegalHoldReason = on ? reason : null; AuditOf(actor, on ? "LegalHoldOn" : "LegalHoldOff", t, reason); await db.SaveChangesAsync();
+    }
+    /// <summary>Overrides the plan cap for one company by moving it to another plan is not done here. Cap override = audited switch of the plan with a reason (see AssignAsync).</summary>
+    public record ChangePreview(bool IsUpgrade, bool Fits, decimal ExtraNow, bool ScheduledAtRenewal);
+    public async Task<ChangePreview> PreviewChangeAsync(int companyId, int newPlanId, int activeEmployees, int daysRemainingInMonth)
+    {
+        Guard(); var (s, _) = await SubOf(companyId);
+        var oldP = await db.Set<Plan>().AsNoTracking().FirstAsync(x => x.Id == s.PlanId); var newP = await db.Set<Plan>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == newPlanId) ?? throw new DomainException("err.notFound");
+        var up = newP.IsQuote || newP.MonthlyPrice > oldP.MonthlyPrice;
+        var fits = SubscriptionRules.DowngradeFits(activeEmployees, newP.MaxActiveEmployees);
+        return new(up, fits, up ? SubscriptionRules.UpgradeProration(oldP.MonthlyPrice, newP.MonthlyPrice, daysRemainingInMonth) : 0m, !up);
+    }
+    public async Task ChangePlanAsync(int companyId, int newPlanId, int activeEmployees, string actor, string reason)
+    {
+        Guard(); reason = Need(reason); var (s, t) = await SubOf(companyId);
+        var p = await PreviewChangeAsync(companyId, newPlanId, activeEmployees, SubscriptionRules.DaysInBillingMonth);
+        if (!p.Fits) throw new DomainException("err.planLimit");
+        if (p.IsUpgrade) { s.PlanId = newPlanId; s.PendingPlanId = null; AuditOf(actor, "PlanUpgraded", t, $"Upgrade applied now: {reason}"); }
+        else { s.PendingPlanId = newPlanId == s.PlanId ? null : newPlanId; AuditOf(actor, "PlanDowngradeScheduled", t, $"Downgrade scheduled at renewal, no refund (credit only): {reason}"); }
+        await db.SaveChangesAsync();
+    }
+    /// <summary>Run by the internal scheduler (system actor). Moves companies into Suspended when due, records the day, and writes one reminder audit row on past-due days 0, 7 and 13. Returns the number of changes.</summary>
+    public async Task<int> EvaluateAllAsync(DateTime today)
+    {
+        var n = 0;
+        foreach (var s in await db.Set<CompanySubscription>().ToListAsync())
+        {
+            var t = await db.Set<Tenant>().FirstOrDefaultAsync(x => x.Id == s.CompanyId); if (t == null) continue;
+            var st = SubscriptionRules.StateFor(today, s.Since, s.IsPaid, s.PastDueSince);
+            if (st == SubscriptionState.Suspended && s.SuspendedOn == null) { s.SuspendedOn = today.Date; AuditOf("system", "LifecycleSuspended", t, "Past due beyond the read-only window: suspended by the scheduler"); n++; }
+            if (s.PastDueSince is { } p && SubscriptionRules.ReminderDue(today, p) && !await db.Set<PlatformAuditLog>().AnyAsync(a => a.CompanyId == t.Id && a.Action == "PastDueReminder" && a.Reason.StartsWith("Day " + (today.Date - p.Date).Days + " ")))
+            { AuditOf("system", "PastDueReminder", t, $"Day {(today.Date - p.Date).Days} reminder: payment is overdue"); n++; }
+        }
+        if (n > 0) await db.SaveChangesAsync(); return n;
+    }
+    /// <summary>US-SUB-009 dry-run: LISTS companies due for deletion or anonymisation. Never deletes.</summary>
+    public async Task<List<(int CompanyId, DateTime SuspendedOn)>> DeletionDueListAsync(DateTime today)
+    {
+        Guard(); var rows = await db.Set<CompanySubscription>().AsNoTracking().Where(x => x.SuspendedOn != null).ToListAsync();
+        return rows.Where(x => SubscriptionRules.DueForDeletion(today, x.SuspendedOn!.Value, x.LegalHold)).Select(x => (x.CompanyId, x.SuspendedOn!.Value)).ToList();
+    }
     public async Task AssignAsync(int companyId, int? planId, string actor, string reason)
     {
         Guard(); reason = (reason ?? "").Trim(); if (reason.Length is < 3 or > 500) throw new DomainException("err.tenantReason");

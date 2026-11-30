@@ -1500,8 +1500,23 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                     b.Property<int>("CompanyId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("LegalHold")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LegalHoldReason")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("OverCapSince")
                         .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PastDueSince")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PendingPlanId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("PlanId")
                         .HasColumnType("INTEGER");
@@ -1513,6 +1528,9 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                         .HasDefaultValue("");
 
                     b.Property<DateTime>("Since")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("SuspendedOn")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

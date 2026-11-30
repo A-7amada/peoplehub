@@ -243,5 +243,20 @@ app.UseRateLimiter();
 app.UseRequestLocalization();
 app.UseAuthentication();
 app.UseAuthorization();
+// US-SUB-003: a company whose subscription is in the read-only state can read and export but not write. Platform staff, sign-in and sign-out are never blocked. Illustrative, not final.
+app.Use(async (ctx, next) => {
+    if (HttpMethods.IsPost(ctx.Request.Method) && ctx.User.Identity?.IsAuthenticated == true && !ctx.Request.Path.StartsWithSegments("/Account"))
+    {
+        var tc = ctx.RequestServices.GetRequiredService<PeopleHub.Application.Common.Tenancy.ITenantContext>();
+        if (!tc.IsPlatform)
+        {
+            var db = ctx.RequestServices.GetRequiredService<PeopleHub.Infrastructure.Persistence.AppDbContext>();
+            var sub = await db.Set<PeopleHub.Domain.Entities.CompanySubscription>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == tc.TenantId);
+            if (sub != null && !PeopleHub.Domain.Entities.SubscriptionRules.AllowsWrites(PeopleHub.Domain.Entities.SubscriptionRules.StateFor(DateTime.UtcNow.Date, sub.Since, sub.IsPaid, sub.PastDueSince)))
+            { ctx.Response.StatusCode = 402; await ctx.Response.WriteAsync("This company is read-only because its subscription is not active. You can still view and export your data. Contact the platform team to restore access."); return; }
+        }
+    }
+    await next();
+});
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 app.Run();
