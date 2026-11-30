@@ -137,6 +137,42 @@ public class SubscriptionPlanTests
         await Assert.ThrowsAsync<DomainException>(() => r.Subs(false).TransfersAsync());
         Assert.Single(await r.Db.Set<PlatformAuditLog>().Where(a => a.Action == "TransferRecorded").ToListAsync());
     }
+    // ---- NEW-03 tenant-keyed settings cache and per-tenant shift defaults (TC-NEW-03-1..6)
+    [Fact] public void SettingsCacheKeepsSameKeyApartPerTenantAndResetTouchesOnlyOne()
+    {
+        const int a = 91001, b = 91002;
+        try
+        {
+            SettingsService.Cache.Set(a, "org.currency", "USD"); SettingsService.Cache.Set(b, "org.currency", "SAR");
+            SettingsService.RunAs(a, () => Assert.Equal("USD", SettingsService.Get("org.currency")));
+            SettingsService.RunAs(b, () => Assert.Equal("SAR", SettingsService.Get("org.currency")));
+            SettingsService.Cache.Reset(a);
+            Assert.Contains(b, SettingsService.Cache.LoadedTenants); Assert.DoesNotContain(a, SettingsService.Cache.LoadedTenants);
+            SettingsService.RunAs(b, () => Assert.Equal("SAR", SettingsService.Get("org.currency")));
+        }
+        finally { SettingsService.Cache.Reset(a); SettingsService.Cache.Reset(b); }
+    }
+    [Fact] public void SettingsCacheParallelReadsResolveEachTenantCorrectly()
+    {
+        const int a = 91003, b = 91004; var bad = 0;
+        try
+        {
+            SettingsService.Cache.Set(a, "org.timeZone", "Asia/Riyadh"); SettingsService.Cache.Set(b, "org.timeZone", "Europe/London");
+            Parallel.For(0, 4000, i => { var t = i % 2 == 0 ? a : b; var want = t == a ? "Asia/Riyadh" : "Europe/London"; SettingsService.RunAs(t, () => { if (SettingsService.Get("org.timeZone") != want) Interlocked.Increment(ref bad); }); });
+            Assert.Equal(0, bad);
+        }
+        finally { SettingsService.Cache.Reset(a); SettingsService.Cache.Reset(b); }
+    }
+    [Fact] public async Task EachNewCompanyGetsItsOwnDefaultShiftAndEditingOneLeavesTheOther()
+    {
+        await using var r = await new Rig().Init(); var t1 = await r.Company("shiftone"); var t2 = await r.Company("shifttwo");
+        var rows = await r.Db.Set<Shift>().IgnoreQueryFilters().ToListAsync();
+        var s1 = rows.Single(x => (int)r.Db.Entry(x).Property("TenantId").CurrentValue! == t1); var s2 = rows.Single(x => (int)r.Db.Entry(x).Property("TenantId").CurrentValue! == t2);
+        Assert.NotEqual(s1.Id, s2.Id);
+        r.Ctx.Override = t1; var mine = await r.Db.Set<Shift>().SingleAsync(); mine.GraceMinutes = 17; await r.Db.SaveChangesAsync(); r.Ctx.Override = null;
+        Assert.Equal(0, (await r.Db.Set<Shift>().IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == s2.Id)).GraceMinutes);
+        Assert.Equal(17, (await r.Db.Set<Shift>().IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == s1.Id)).GraceMinutes);
+    }
     // ---- US-SUB-003/007/008/009 lifecycle (illustrative, not final)
     async Task<(int co, int small, int big)> Setup(Rig r, int working)
     {
