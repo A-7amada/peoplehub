@@ -1,6 +1,6 @@
 # RLS rollout (NEW-01 / NEW-02), fictional demo data, free tier
 
-Status 2026-11-30: proven on the Neon test branch `rls-test`. Production NOT yet changed when this file was written (see the audit progress log for the live state).
+Status 2026-11-30: proven on the Neon test branch `rls-test`, then ENABLED ON PRODUCTION at 13:00 (EET) after a first attempt was rolled back (see Incident). Production runs 3f088de with the non-owner role ph_app_rls on the direct host, RLS_TENANT_CONTEXT=on, 116 policies. Verified live: login, dashboard, employees, payroll, plan, leave, attendance, settings, Platform console, and DB-level isolation as the app role (no tenant = 0 rows, tenant 2 sees none of tenant 1). The Neon owner role bypasses RLS by design (admin and rollback path).
 
 ## Proof on the test branch (direct endpoint, non-owner NOBYPASSRLS role `ph_app_rls`)
 - Schema rebuilt by the app's own migrations (77), policy `docs/architecture/rls/postgres-rls.sql` applied to 116 tenant tables (FORCE on).
