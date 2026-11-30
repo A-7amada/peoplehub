@@ -135,7 +135,7 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
                 if (key == "workflowsla")
                 {
                     var sets = await repo.ToListAsync(repo.Query<AppSetting>().Where(x => x.Key.StartsWith("Workflow.EscalationHours.")));
-                    var targets = new Dictionary<string, int>(); foreach (var (label, wf) in KindToWorkflow) if (int.TryParse(sets.FirstOrDefault(x => x.Key == "Workflow.EscalationHours." + wf)?.Value, out var h) && h > 0) targets[label] = h;
+                    var targets = new Dictionary<string, int>(); foreach (var (label, wf) in KindToWorkflow) { var h = PeopleHub.Application.Modules.Requests.ApprovalReminders.EffectiveEscalation(sets, wf); if (h > 0) targets[label] = h; }
                     return new("workflowsla", ["Request kind", "SLA target (hours)", "Decided in month", "Within target", "SLA %", "Pending beyond target"], SlaRows(scoped2, year, month, targets, DateTime.UtcNow));
                 }
                 var ids2 = scoped2.Select(x => x.R.Id).ToHashSet();

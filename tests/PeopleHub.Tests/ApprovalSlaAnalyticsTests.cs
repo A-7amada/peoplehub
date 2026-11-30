@@ -10,7 +10,7 @@ namespace PeopleHub.Tests;
 public class ApprovalSlaAnalyticsTests
 {
  class U : ICurrentUser { public string Email => "flows@example.local"; public int? EmployeeId => 1; public int UserId => 1; public bool IsAuthenticated => true; public bool IsInRole(string r) => true; public bool Can(string p) => true; }
- static async Task<AppDbContext> Db() { var d = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite("Data Source=:memory:").Options); await d.Database.OpenConnectionAsync(); await d.Database.MigrateAsync(); await SeedData.InitializeAsync(d, "Admin123!", "Demo123!", new DateTime(2026, 11, 24)); return d; }
+ static async Task<AppDbContext> Db() { var d = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite("Data Source=:memory:").Options); await d.Database.OpenConnectionAsync(); await d.Database.MigrateAsync(); await SeedData.InitializeAsync(d, "Admin123!", "Demo123!", new DateTime(2026, 11, 24)); foreach(var k in new[]{"Leave","Overtime","Correction","Advance"}){d.Add(new AppSetting{Key="Workflow.ReminderHours."+k,Value="0"});d.Add(new AppSetting{Key="Workflow.EscalationHours."+k,Value="0"});}await d.SaveAsync(); return d; }
 
  [Theory] [InlineData(new double[] { }, 0.9, 0.0)] [InlineData(new double[] { 5 }, 0.9, 5.0)] [InlineData(new double[] { 10, 20, 100 }, 0.9, 100.0)] [InlineData(new double[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, 0.9, 9.0)]
  public void TC_NEW_06_6_PercentileIsNearestRank(double[] v, double p, double expected) => Assert.Equal(expected, ApprovalReminders.Percentile(v, p));

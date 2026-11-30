@@ -10,7 +10,7 @@ namespace PeopleHub.Tests;
 public class ApprovalEscalationTests
 {
     class U(bool grant = true) : ICurrentUser { public string Email => "flows@example.local"; public int? EmployeeId => 1; public int UserId => 1; public bool IsAuthenticated => true; public bool IsInRole(string r) => true; public bool Can(string p) => grant; }
-    static async Task<AppDbContext> Db() { var d = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite("Data Source=:memory:").Options); await d.Database.OpenConnectionAsync(); await d.Database.MigrateAsync(); await SeedData.InitializeAsync(d, "Admin123!", "Demo123!", new DateTime(2026, 11, 24)); return d; }
+    static async Task<AppDbContext> Db() { var d = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite("Data Source=:memory:").Options); await d.Database.OpenConnectionAsync(); await d.Database.MigrateAsync(); await SeedData.InitializeAsync(d, "Admin123!", "Demo123!", new DateTime(2026, 11, 24)); foreach(var k in new[]{"Leave","Overtime","Correction","Advance"}){d.Add(new AppSetting{Key="Workflow.ReminderHours."+k,Value="0"});d.Add(new AppSetting{Key="Workflow.EscalationHours."+k,Value="0"});}await d.SaveAsync(); return d; }
     static WorkflowService W(AppDbContext d, bool grant = true) { var u = new U(grant); var c = new AppClock(TimeProvider.System); return new(d, u, new AuditService(d, u, c)); }
 
     [Fact] public async Task PolicyNeedsGrantValidatesAndDefaultsToHrManager()

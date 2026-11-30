@@ -5,6 +5,14 @@ namespace PeopleHub.Application.Modules.Requests;
 /// <summary>In-app reminders only, service-awake and single-instance.</summary>
 public class ApprovalReminders(IRepository repo,AppClock clock)
 {
+ /// <summary>NEW-06b: default reminder hours when no value is saved (illustrative, not final). A saved 0 means explicitly off.</summary>
+ public const int DefaultReminderHours=24;
+ /// <summary>NEW-06b: default escalation hours when no value is saved (illustrative, not final). A saved 0 means explicitly off.</summary>
+ public const int DefaultEscalationHours=48;
+ /// <summary>Effective hours for a key: absent gives the default, a saved 1..8760 wins, anything else (0 or invalid) is off.</summary>
+ public static int Effective(string? saved,int defaultHours)=>saved==null?defaultHours:int.TryParse(saved,System.Globalization.NumberStyles.Integer,System.Globalization.CultureInfo.InvariantCulture,out var h)&&h>=1&&h<=8760?h:0;
+ public static int EffectiveReminder(IEnumerable<AppSetting> s,string kind)=>Effective(s.FirstOrDefault(x=>x.Key=="Workflow.ReminderHours."+kind)?.Value,DefaultReminderHours);
+ public static int EffectiveEscalation(IEnumerable<AppSetting> s,string kind)=>Effective(s.FirstOrDefault(x=>x.Key=="Workflow.EscalationHours."+kind)?.Value,DefaultEscalationHours);
  public Task RunAsync()=>repo.AtomicAsync(async()=>
  {
   var settings=await repo.ToListAsync(repo.Query<AppSetting>().Where(x=>x.Key.StartsWith("Workflow.ReminderHours.")));
@@ -19,7 +27,7 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
   var votes=await repo.ToListAsync(repo.Query<ApprovalVote>());
   foreach(var(kind,r)in requests)
   {
-   if(!int.TryParse(settings.FirstOrDefault(x=>x.Key=="Workflow.ReminderHours."+kind)?.Value,out var hours)||hours<1||hours>8760||r.CurrentStage==null)continue;
+   var hours=EffectiveReminder(settings,kind);if(hours<1||r.CurrentStage==null)continue;
    var since=actions.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&(x.Action.StartsWith("Approved:")||x.Action.StartsWith("Reassigned:"))).Select(x=>x.At).Append(r.CreatedAt).Max();if(SlaClock.Waited(since,clock.UtcNow,working,SlaClock.NonWorkingDays(r.Employee??employees.FirstOrDefault(x=>x.Id==r.EmployeeId),holidays,empAsg))<hours)continue;
    var assignment=assignments.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&x.StageIndex==r.StageIndex).OrderByDescending(x=>x.Id).FirstOrDefault();
    foreach(var u in users.Where(x=>x.EmployeeId!=r.EmployeeId&&(x.EmployeeId==null||employees.Any(e=>e.Id==x.EmployeeId&&e.IsWorking))))
@@ -38,7 +46,7 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
   var escalated=await repo.ToListAsync(repo.Query<ApprovalReminder>().Where(x=>x.Kind.StartsWith("Escalation:")));
   foreach(var(kind,r)in requests)
   {
-   if(!int.TryParse(escalationSettings.FirstOrDefault(x=>x.Key=="Workflow.EscalationHours."+kind)?.Value,out var hours)||hours<1||hours>8760||r.CurrentStage==null)continue;
+   var hours=EffectiveEscalation(escalationSettings,kind);if(hours<1||r.CurrentStage==null)continue;
    var since=actions.Where(x=>x.Kind==kind&&x.RequestId==r.Id&&(x.Action.StartsWith("Approved:")||x.Action.StartsWith("Reassigned:"))).Select(x=>x.At).Append(r.CreatedAt).Max();if(SlaClock.Waited(since,clock.UtcNow,working,SlaClock.NonWorkingDays(r.Employee??employees.FirstOrDefault(x=>x.Id==r.EmployeeId),holidays,empAsg))<hours)continue;
    foreach(var u in users.Where(x=>x.EmployeeId!=r.EmployeeId&&x.RoleArray.Contains(role)&&(x.EmployeeId==null||employees.Any(e=>e.Id==x.EmployeeId&&e.IsWorking))))
    {
@@ -54,7 +62,7 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
  public async Task<List<(string Kind,int RequestId,int Stage,double HoursWaiting,bool Escalated)>> OverdueAsync()
  {
   var settings=await repo.ToListAsync(repo.Query<AppSetting>().Where(x=>x.Key.StartsWith("Workflow.ReminderHours.")||x.Key.StartsWith("Workflow.EscalationHours.")));
-  int H(string key){return int.TryParse(settings.FirstOrDefault(x=>x.Key==key)?.Value,out var h)&&h>=1&&h<=8760?h:0;}
+  int H(string key){return key.StartsWith("Workflow.ReminderHours.")?EffectiveReminder(settings,key.Substring(23)):EffectiveEscalation(settings,key.Substring(25));}
   var requests=new List<(string Kind,Approvable Request)>();
   requests.AddRange((await repo.ToListAsync(repo.Query<LeaveRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Leave",(Approvable)x)));
   requests.AddRange((await repo.ToListAsync(repo.Query<OvertimeRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Overtime",(Approvable)x)));
@@ -78,7 +86,7 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
  public async Task<List<SlaRow>> SlaAnalyticsAsync()
  {
   var settings=await repo.ToListAsync(repo.Query<AppSetting>().Where(x=>x.Key.StartsWith("Workflow.ReminderHours.")||x.Key.StartsWith("Workflow.EscalationHours.")));
-  int H(string key){return int.TryParse(settings.FirstOrDefault(x=>x.Key==key)?.Value,out var h)&&h>=1&&h<=8760?h:0;}
+  int H(string key){return key.StartsWith("Workflow.ReminderHours.")?EffectiveReminder(settings,key.Substring(23)):EffectiveEscalation(settings,key.Substring(25));}
   var done=new List<(string Kind,Approvable Request)>();
   done.AddRange((await repo.ToListAsync(repo.Query<LeaveRequest>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Leave",(Approvable)x)));
   done.AddRange((await repo.ToListAsync(repo.Query<OvertimeRequest>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Overtime",(Approvable)x)));

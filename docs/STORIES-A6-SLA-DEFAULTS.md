@@ -25,4 +25,4 @@ Test cases
 - TC-NEW-06b-7: /Admin/Workflows renders "default" labels in English and Arabic (AC6).
 - TC-NEW-06b-8: the full existing suite stays green (tests that assumed "off by default" are updated and listed in the report).
 
-Status: not started.
+Status: implemented (shared rule ApprovalReminders.Effective, tests ApprovalSlaDefaultsTests TC-NEW-06b-1 to 6 and AC2; the TC-NEW-06b-7 label check is by page review, TC-NEW-06b-8 is the full gate). Also fixed stale text on /Admin/WorkflowDrafts that said the second-person rule was not built. Two older tests that assumed off by default were updated to save an explicit 0.
