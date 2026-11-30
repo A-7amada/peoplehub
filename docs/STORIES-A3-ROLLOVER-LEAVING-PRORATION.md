@@ -42,7 +42,7 @@ Statuses stay as in the audit table until each story's criteria are implemented,
 Stories and test cases above were written first, then implemented.
 - PH2-009 part 2: built. Setting Payroll.ProrateLeavingMonth (default off, AdmSettings, step-up, audited), toggle card on /Payroll, leaver inclusion from StatusHistory (latest terminal status; no schema change). Tests: PayrollLeavingProrationTests (TC-PH2-009b-1 to 7; 8 is covered by the existing joining tests plus the same-month case in 3).
 - NEW-05: built. LeaveRollover service (preview, run, CSV), page /LeaveRollover, linked from the encashment page. Tests: LeaveRolloverTests (TC-NEW-05-1, 2, 3, 5, 7). Not covered: 4 (tenant timezone date) and 6 (failing tenant isolation) are not new code here; the scheduler wrapper TenantJobs already isolates tenants. No automatic scheduled run yet, HR runs it from the page.
-- PH2-004 part 2: PARTIAL. The amount (wage / 30, 2 decimals) already exists as the leave line of the settlement estimate and is now tested (LeaveEncashmentAmountTests, TC-PH2-004b-1, 2, 5). NOT built: the Leave.Encash.Basis setting, in-service refusal (would change the existing days-only in-service flow), HR plus Finance approvers. Status stays Partial.
+- PH2-004 part 2: see the remainder section below (built 2026-11-30 after the first push; this bullet is the state at 3823996). Earlier state: PARTIAL. The amount (wage / 30, 2 decimals) already exists as the leave line of the settlement estimate and is now tested (LeaveEncashmentAmountTests, TC-PH2-004b-1, 2, 5). NOT built: the Leave.Encash.Basis setting, in-service refusal (would change the existing days-only in-service flow), HR plus Finance approvers. Status stays Partial.
 - Statuses are not relabelled by this batch.
 
 ## PH2-004 part 2 remainder (written first, 2026-11-30, Main decision 14:09)
@@ -57,3 +57,6 @@ Epic E5 Leave and time off. Feature E5.F2 Encashment. Sprint S4.
   5. The settlement estimate keeps its leave line at monthly wage / 30 (tested in TC-PH2-004b-1, 2, 5). No payout is made by the system.
   6. All steps are audited. No schema change: the first approval is recorded as status HrApproved and the HR approver and note are kept in the decision note.
 - Test cases: TC-PH2-004b-3 I default Basis allows in-service. TC-PH2-004b-4 I EndOfServiceOnly refuses an in-service request. TC-PH2-004b-6 I leaver request needs HR then Finance, days deducted only at the end. TC-PH2-004b-7 I same person cannot do both steps, and the requester cannot approve. TC-PH2-004b-8 I Finance without HR approval is refused. TC-PH2-004b-9 I Basis change needs access and is audited. TC-PH2-004b-10 I in-service request stays single-step.
+
+### Remainder status (2026-11-30)
+Built and tested in LeaveEncashmentBasisTests (TC-PH2-004b-3, 4, 6 to 10): Basis setting (default InServiceAndEndOfService), in-service refusal under EndOfServiceOnly, HR then different Finance approval for leavers, no schema change. Not yet live until the next push. PH2-004 stays Partial until the next deploy and Ahmed's review of the default.
