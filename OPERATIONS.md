@@ -50,3 +50,11 @@ Alternatively configure SMTP. Free Render blocks SMTP ports 25/465/587, so usual
 Every tracked entity has an optimistic revision token, so stale saves fail instead of silently overwriting. Award application wraps payroll adjustment, award marking and audit in one DB transaction. Unique constraints enforce one award/appraisal, one feedback invitation/reviewer/appraisal, one line/employee/run, and unique legacy imports. These improve integrity but do not cover every possible race in the entire HR workflow. Payroll arithmetic still uses the previous double conversion and is not accountant-certified.
 
 Run `dotnet test`. With a dedicated disposable PostgreSQL database, set `TEST_POSTGRES` privately for the database smoke/archive/restore test. It creates then drops a separate temporary restore database, never the source. Without this variable that one integration check is bypassed. Unit tests are not load, penetration or compliance tests.
+
+## Backup targets and retention (US-PH1-012, US-PH1-001/005; approved defaults, not final)
+
+- Recovery point objective (RPO): up to 24 hours. About 6 hours only when Neon instant restore (point-in-time) is used. Recovery time objective (RTO): 4 hours by manual restore.
+- No SLA is promised on the free infrastructure. These are targets, not measured service promises.
+- An optional 6-hourly pg_dump to a private location can be added later. It is documented, not enabled. No paid service is used.
+- Backups are kept 35 days. Exited-employee records are kept 5 years. A suspended company keeps export for 90 days, then appears on the deletion-due LIST (US-SUB-009). Nothing is deleted by the app. A legal hold keeps a company off that list.
+- These retention periods are illustrative defaults and are not legally certified.

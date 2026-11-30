@@ -28,7 +28,7 @@ public static class Entitlements
 public static class CompanyBillingView
 {
     public record Usage(int Year, int Month, int ActiveEmployees);
-    public record View(string? PlanName, int MaxActiveEmployees, int ActiveNow, List<Usage> History);
+    public record View(string? PlanName, int MaxActiveEmployees, int ActiveNow, List<Usage> History, SubscriptionState State = SubscriptionState.Active);
     public static async Task<View> GetAsync(IRepository repo, ITenantContext tenant, ICurrentUser me)
     {
         if (tenant.IsPlatform || !me.Can(Perm.AdmSettings)) throw new DomainException("err.forbidden");
@@ -36,6 +36,6 @@ public static class CompanyBillingView
         var plan = sub == null ? null : await repo.FirstOrDefaultAsync(repo.Query<Plan>().Where(x => x.Id == sub.PlanId));
         var now = (await repo.ToListAsync(repo.Query<Employee>())).Count(e => e.IsWorking);
         var hist = (await repo.ToListAsync(repo.Query<UsageRecord>().Where(u => u.CompanyId == tenant.TenantId).OrderByDescending(u => u.Year).ThenByDescending(u => u.Month))).Take(24).Select(u => new Usage(u.Year, u.Month, u.ActiveEmployees)).ToList();
-        return new(plan?.Name, plan?.MaxActiveEmployees ?? 0, now, hist);
+        return new(plan?.Name, plan?.MaxActiveEmployees ?? 0, now, hist, sub == null ? SubscriptionState.Active : SubscriptionRules.StateFor(DateTime.UtcNow.Date, sub.Since, sub.IsPaid, sub.PastDueSince));
     }
 }
