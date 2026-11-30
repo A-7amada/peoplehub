@@ -1,0 +1,12 @@
+@model List<LeaveRollover.Row>
+@using PeopleHub.Application.Modules.Leave
+@{ViewData["Title"]=T.IsAr?"ترحيل أرصدة الإجازات لنهاية السنة":"Leave year rollover";Func<string,string,string>X=(e,a)=>T.IsAr?a:e;int year=ViewBag.Year;}
+<div class="page-head"><div><h1>@ViewData["Title"]</h1><p class="sub">@X("Preview, run and report","معاينة وتنفيذ وتقرير")</p></div><a class="btn" href="/Leave">@T["nav.leave"]</a></div>
+<p class="muted small">@X("Creates the opening balance of the year for each active employee and leave type that has none yet: unused days carry over up to the leave type maximum and the rest are forfeited, with a ledger line. Running again changes nothing. Illustrative, not legally validated.","ينشئ الرصيد الافتتاحي للسنة لكل موظف نشط ونوع إجازة ليس له رصيد بعد: تُرحّل الأيام غير المستخدمة حتى الحد الأقصى لنوع الإجازة وما زاد يسقط مع سطر في السجل. التنفيذ مرة ثانية لا يغير شيئاً. توضيحي وغير مراجع قانونياً.")</p>
+<div class="card mb"><div class="card-b"><form method="get" action="/LeaveRollover" style="display:inline-flex;gap:6px"><input class="input" type="number" name="year" value="@year" min="2001" max="2100"><button class="btn btn-sm">@X("Preview","معاينة")</button></form>
+ <a class="btn btn-sm" href="/LeaveRollover/Csv?year=@year">CSV</a></div></div>
+<div class="card mb"><div class="card-b"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Employee","الموظف")</th><th>@X("Type","النوع")</th><th>@X("Previous remaining","المتبقي السابق")</th><th>@X("Carried over","المرحّل")</th><th>@X("Forfeited","الساقط")</th></tr></thead><tbody>
+@foreach(var r in Model){<tr><td>@r.Employee</td><td>@r.Type</td><td>@r.PreviousRemaining</td><td>@r.CarriedOver</td><td>@r.Forfeited</td></tr>}
+@if(Model.Count==0){<tr><td colspan="5" class="muted">@X("Nothing to roll over for this year.","لا يوجد ما يُرحّل لهذه السنة.")</td></tr>}
+</tbody></table></div>
+@if(Model.Count>0){<form method="post" action="/LeaveRollover/Run" asp-antiforgery="true"><input type="hidden" name="year" value="@year"><button class="btn">@X("Run rollover","تنفيذ الترحيل")</button></form>}</div></div>

@@ -37,3 +37,10 @@ Values below come from the defaults Ahmed approved on 2026-11-25 (DEFAULTS-APPRO
 
 ## Status rule
 Statuses stay as in the audit table until each story's criteria are implemented, tested and live. PH2-004 and PH2-009 may then be marked "Done, illustrative, not legally validated" (Ahmed, relayed by Main and verified in phone_messages on 2026-11-29 23:49). NEW-05 may be marked Done once the live check passes.
+
+## Implementation status (2026-11-30, batch A3)
+Stories and test cases above were written first, then implemented.
+- PH2-009 part 2: built. Setting Payroll.ProrateLeavingMonth (default off, AdmSettings, step-up, audited), toggle card on /Payroll, leaver inclusion from StatusHistory (latest terminal status; no schema change). Tests: PayrollLeavingProrationTests (TC-PH2-009b-1 to 7; 8 is covered by the existing joining tests plus the same-month case in 3).
+- NEW-05: built. LeaveRollover service (preview, run, CSV), page /LeaveRollover, linked from the encashment page. Tests: LeaveRolloverTests (TC-NEW-05-1, 2, 3, 5, 7). Not covered: 4 (tenant timezone date) and 6 (failing tenant isolation) are not new code here; the scheduler wrapper TenantJobs already isolates tenants. No automatic scheduled run yet, HR runs it from the page.
+- PH2-004 part 2: PARTIAL. The amount (wage / 30, 2 decimals) already exists as the leave line of the settlement estimate and is now tested (LeaveEncashmentAmountTests, TC-PH2-004b-1, 2, 5). NOT built: the Leave.Encash.Basis setting, in-service refusal (would change the existing days-only in-service flow), HR plus Finance approvers. Status stays Partial.
+- Statuses are not relabelled by this batch.

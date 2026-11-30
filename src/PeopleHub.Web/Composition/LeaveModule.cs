@@ -9,6 +9,7 @@ public static class LeaveModule
         s.AddScoped<PeopleHub.Application.Modules.Leave.LeaveService>();
         s.AddScoped<PeopleHub.Application.Modules.Leave.LeaveCalendar>();
         s.AddScoped<PeopleHub.Application.Modules.Leave.LeaveEncashments>();
+        s.AddScoped<PeopleHub.Application.Modules.Leave.LeaveRollover>();
         s.AddScoped<PeopleHub.Application.Modules.Leave.LeaveBalanceTools>();
         return s;
     }
