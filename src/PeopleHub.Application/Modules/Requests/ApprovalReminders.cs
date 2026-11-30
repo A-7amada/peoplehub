@@ -70,4 +70,30 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
   }
   return result.OrderByDescending(x=>x.Item4).ToList();
  }
+
+ public record SlaRow(string Kind,int Year,int Month,int Count,double AverageHours,double P90Hours,int Breaches);
+ /// <summary>NEW-06 AC5: nearest-rank percentile. Empty gives 0.</summary>
+ public static double Percentile(IList<double> values,double p){if(values.Count==0)return 0;var v=values.OrderBy(x=>x).ToList();var rank=(int)Math.Ceiling(p*v.Count);return v[Math.Clamp(rank,1,v.Count)-1];}
+ /// <summary>NEW-06 AC5, read-only: for finished requests, time from submission to the last decision (counted in working time when the SLA calendar is Working), by kind and month of the decision. A breach is a wait at or above the escalation hours of that kind (else the reminder hours; none set means no breach is counted). Current company only.</summary>
+ public async Task<List<SlaRow>> SlaAnalyticsAsync()
+ {
+  var settings=await repo.ToListAsync(repo.Query<AppSetting>().Where(x=>x.Key.StartsWith("Workflow.ReminderHours.")||x.Key.StartsWith("Workflow.EscalationHours.")));
+  int H(string key){return int.TryParse(settings.FirstOrDefault(x=>x.Key==key)?.Value,out var h)&&h>=1&&h<=8760?h:0;}
+  var done=new List<(string Kind,Approvable Request)>();
+  done.AddRange((await repo.ToListAsync(repo.Query<LeaveRequest>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Leave",(Approvable)x)));
+  done.AddRange((await repo.ToListAsync(repo.Query<OvertimeRequest>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Overtime",(Approvable)x)));
+  done.AddRange((await repo.ToListAsync(repo.Query<AttendanceCorrection>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Correction",(Approvable)x)));
+  done.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Advance",(Approvable)x)));
+  var actions=await repo.ToListAsync(repo.Query<ApprovalAction>());var employees=await repo.ToListAsync(repo.Query<Employee>());
+  var working=SlaClock.IsWorking((await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==SlaClock.SettingKey)))?.Value);var holidays=await repo.ToListAsync(repo.Query<Holiday>());var asg=await repo.ToListAsync(repo.Query<EmployeeAssignment>());
+  var rows=new List<(string Kind,int Y,int M,double Hours,bool Breach)>();
+  foreach(var(kind,r)in done)
+  {
+   var last=actions.Where(x=>x.Kind==kind&&x.RequestId==r.Id).Select(x=>(DateTime?)x.At).Max();if(last==null)continue;
+   var hours=SlaClock.Waited(r.CreatedAt,last.Value,working,SlaClock.NonWorkingDays(r.Employee??employees.FirstOrDefault(x=>x.Id==r.EmployeeId),holidays,asg));
+   var limit=new[]{H("Workflow.EscalationHours."+kind),H("Workflow.ReminderHours."+kind)}.Where(x=>x>0).DefaultIfEmpty(0).Max();
+   rows.Add((kind,last.Value.Year,last.Value.Month,hours,limit>0&&hours>=limit));
+  }
+  return rows.GroupBy(x=>(x.Kind,x.Y,x.M)).Select(g=>new SlaRow(g.Key.Kind,g.Key.Y,g.Key.M,g.Count(),Math.Round(g.Average(x=>x.Hours),1),Math.Round(Percentile(g.Select(x=>x.Hours).ToList(),0.9),1),g.Count(x=>x.Breach))).OrderByDescending(x=>x.Year).ThenByDescending(x=>x.Month).ThenBy(x=>x.Kind).ToList();
+ }
 }

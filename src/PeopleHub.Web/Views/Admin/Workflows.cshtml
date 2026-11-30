@@ -40,4 +40,12 @@
  <h3 class="mt16">@(T.IsAr?"طلبات تجاوزت المهلة":"Requests past their time")</h3>
  @if(overdue.Count==0){<p class="muted">@(T.IsAr?"لا طلبات متأخرة، أو لم تضبط مهل التذكير والتصعيد.":"None overdue, or no reminder or escalation hours are set.")</p>}
  else{<table class="tbl"><thead><tr><th>@T["common.type"]</th><th>#</th><th>@(T.IsAr?"المرحلة":"Stage")</th><th>@(T.IsAr?"ساعات الانتظار":"Hours waiting")</th><th>@(T.IsAr?"صعد":"Escalated")</th></tr></thead><tbody>@foreach(var o in overdue){<tr><td>@o.Kind</td><td>@o.RequestId</td><td>@o.Stage</td><td class="num">@o.HoursWaiting.ToString("0.#")</td><td>@(o.Escalated?(T.IsAr?"نعم":"Yes"):(T.IsAr?"لا":"No"))</td></tr>}</tbody></table>}
+
+ @{ var slaStats=(List<PeopleHub.Application.Modules.Requests.ApprovalReminders.SlaRow>)ViewBag.SlaStats; }
+ <h3 class="mt16">@(T.IsAr?"إحصاءات زمن الاعتماد":"Approval time statistics")</h3>
+ <p class="muted small">@(T.IsAr?"للطلبات المنتهية فقط، حسب شهر القرار. الزمن من التقديم إلى آخر قرار، ويُحسب بالأيام العاملة إذا كان تقويم المهلة على العمل. المخالفة = وصل الانتظار إلى مهلة التصعيد (أو التذكير إن لم يضبط التصعيد). توضيحي.":"Finished requests only, by month of the decision. Time from submission to the last decision, counted in working time when the SLA calendar is Working. A breach is a wait that reached the escalation hours (or the reminder hours if no escalation is set). Illustrative.")</p>
+ @if(slaStats.Count==0){<p class="muted">@(T.IsAr?"لا بيانات بعد.":"No data yet.")</p>}
+ else{<table class="tbl"><thead><tr><th>@T["common.type"]</th><th>@(T.IsAr?"الشهر":"Month")</th><th>@(T.IsAr?"العدد":"Count")</th><th>@(T.IsAr?"المتوسط (ساعة)":"Average (h)")</th><th>@(T.IsAr?"المئين 90 (ساعة)":"90th percentile (h)")</th><th>@(T.IsAr?"المخالفات":"Breaches")</th></tr></thead><tbody>
+ @foreach(var r in slaStats){<tr><td>@r.Kind</td><td>@r.Year-@r.Month.ToString("00")</td><td class="num">@r.Count</td><td class="num">@r.AverageHours</td><td class="num">@r.P90Hours</td><td class="num">@r.Breaches</td></tr>}
+ </tbody></table>}
 </div></div>

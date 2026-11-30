@@ -119,7 +119,7 @@ public class AdminController(Loc loc, AdminService admin, WorkflowService flows,
     {
         ViewBag.Roles = await admin.RolesAsync();
         ViewBag.RequiredComments=await flows.RequiredApprovalCommentsAsync();ViewBag.ReminderHours=await flows.ReminderHoursAsync();
-        ViewBag.EscalationHours=await flows.EscalationHoursAsync();ViewBag.EscalationRole=await flows.EscalationRoleAsync();ViewBag.SlaCalendar=await flows.SlaCalendarAsync();ViewBag.Overdue=await reminders.OverdueAsync();
+        ViewBag.EscalationHours=await flows.EscalationHoursAsync();ViewBag.EscalationRole=await flows.EscalationRoleAsync();ViewBag.SlaCalendar=await flows.SlaCalendarAsync();ViewBag.Overdue=await reminders.OverdueAsync();ViewBag.SlaStats=await reminders.SlaAnalyticsAsync();
         ViewBag.Revisions=await flows.RevisionsAsync();return View(await flows.ListAsync());
     }
     [RequirePerm(Perm.AdmFlows)]
