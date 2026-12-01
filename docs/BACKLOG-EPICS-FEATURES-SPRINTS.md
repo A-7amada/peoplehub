@@ -76,12 +76,12 @@ Sprint = planning bucket (order of work), not a time box. S0 to S8 are Group A (
 
 ### E4 Operations and reliability
 **E4.F1 Background jobs and monitoring** (2)
-- US-PH1-010 Durable background processing | Partial | S6
-- US-PH1-011 Operational observability | Partial | S6
+- US-PH1-010 Durable background processing | Partial | S6 | part 2 criteria in STORIES-A7-S6-OPS-RELEASE.md
+- US-PH1-011 Operational observability | Partial | S6 | part 2 criteria in STORIES-A7-S6-OPS-RELEASE.md
 **E4.F2 Backup and recovery** (1)
 - US-PH1-012 Backup and recovery | Partial | S2
 **E4.F3 Release and onboarding** (2)
-- US-PH1-013 Release and deployment governance | Partial | S6
+- US-PH1-013 Release and deployment governance | Partial | S6 | part 2 criteria in STORIES-A7-S6-OPS-RELEASE.md
 - NEW-09 Onboarding smoke runbook | Not started | S6 | criteria in STORIES-APPLY-NOW-9.md
 
 ### E5 Leave and time off
