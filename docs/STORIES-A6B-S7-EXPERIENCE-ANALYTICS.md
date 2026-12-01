@@ -19,7 +19,7 @@ Test cases
 - TC-PH2-017-2-2: the full 246 role/language render check stays green (AC4).
 - TC-PH2-017-2-3: the full suite stays green (gate).
 
-Status: script extended (tests/browser/mobile-viewport.cjs covers profile tabs, /Reports/Builder, /Reports?key=executive, /HeadcountPlan, /Platform, /Admin pages for hr, drill-ins for employee/manager/payroll). The extended audit run against the local fixture is pending; any overflow fix found by it restarts the gate before pushing. TC-PH2-017-2-3 covered by the full gate (977 tests, 0 failed).
+Status: script extended (tests/browser/mobile-viewport.cjs covers profile tabs, /Reports/Builder, /Reports?key=executive, /HeadcountPlan, /Platform, /Admin pages for hr, drill-ins for employee/manager/payroll). Extended audit executed against the local fixture Dec 1: found horizontal overflow on /Admin/Workflows at 390px (EN 639px, AR 551px); fixed in 3c7d764 by wrapping the overdue-requests and SLA-statistics tables in .tbl-wrap and capping the escalation selects, re-audit NO OVERFLOW on all routes EN+AR. TC-PH2-017-2-3 covered by the full gate on 3c7d764 (160 classes, 977 tests = 972 passed, 5 skipped, 0 failed).
 
 ## Story US-PH2-019 part 2: more custom report builder datasets
 As an HR user, I want the custom report builder to cover attendance and overtime as well, so that I can export the operational data I need without asking for a new fixed report.
