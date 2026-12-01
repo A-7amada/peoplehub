@@ -200,3 +200,6 @@ Stories, criteria and test cases for NEW-05, US-PH2-009 part 2 (leaving-month pr
 
 ## Update 2026-11-30 (story NEW-10, Sprint S9, last)
 Story, acceptance criteria and test cases for the .NET 8 to .NET 10 upgrade are in `STORY-NEW-10-DOTNET-10-UPGRADE.md`. It is the last story in the backlog and is not executed before the others. .NET 8 support ended on 2026-11-10.
+
+## Update 2026-12-01 (batch A6b, Sprint S7)
+Stories, criteria and test cases for US-PH2-017 part 2 (mobile layout audit beyond the sidebar), US-PH2-019 part 2 (report builder attendance and overtime datasets), US-PH3-010 part 2 (executive month-over-month summary) and US-PH3-011 part 2 (headcount plan cost summary) are in `STORIES-A6B-S7-EXPERIENCE-ANALYTICS.md`, written before implementation. Free slices only: no schema change, no owner decisions, forecasting and native mobile stay deferred. Statuses unchanged.
