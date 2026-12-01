@@ -23,6 +23,20 @@ public class HeadcountPlanTests
    Assert.Equal(Math.Max(0, r.Gap) * r.AvgBasic, r.GapMonthlyCost);
   }
  }
+ [Fact] public async Task CurrentCostIsSumOfBasicAndTotalsAddUp()
+ {
+  await using var d = await Db();
+  var rows = await new HeadcountPlan(d, new User()).BuildAsync();
+  Assert.NotEmpty(rows);
+  foreach (var r in rows)
+  {
+   var sum = await d.Set<Employee>().Where(e => e.DepartmentId == r.Dept.Id && (e.Status == EmployeeStatus.Active || e.Status == EmployeeStatus.OnLeave)).SumAsync(e => e.BasicSalary);
+   Assert.Equal(Math.Round(sum, 2), r.CurrentCost);
+  }
+  var all = await d.Set<Employee>().Where(e => e.Status == EmployeeStatus.Active || e.Status == EmployeeStatus.OnLeave).SumAsync(e => e.BasicSalary);
+  Assert.Equal(Math.Round(all, 2), rows.Sum(r => r.CurrentCost));
+  Assert.True(rows.Sum(r => r.CurrentCost) > 0);
+ }
  [Fact] public async Task NeedsOrgManage()
  {
   await using var d = await Db();

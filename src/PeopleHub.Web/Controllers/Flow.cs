@@ -123,21 +123,22 @@ public class ReportsController(Loc loc, ReportService svc, AppClock clock, ICurr
         catch (DomainException ex) { TempData["err"] = L[ex.Message]; return Redirect("/"); }
     }
 
-    public async Task<IActionResult> Builder(string dataset = "employees", string[]? cols = null, int? dept = null, bool run = false)
+    public async Task<IActionResult> Builder(string dataset = "employees", string[]? cols = null, int? dept = null, bool run = false, int? year = null, int? month = null)
     {
         if (!me.Can(Perm.Reports)) return Forbidden();
         if (!ReportBuilderService.Columns.ContainsKey(dataset)) return BadRequest();
-        ViewBag.Dataset = dataset; ViewBag.Cols = cols ?? ReportBuilderService.Columns[dataset]; ViewBag.Dept = dept; ViewBag.Depts = await org.DepartmentsAsync();
-        try { return View(run ? await builder.RunAsync(dataset, cols, dept) : null); }
+        var y = year ?? clock.Today.Year; var mo = month ?? clock.Today.Month;
+        ViewBag.Dataset = dataset; ViewBag.Cols = cols ?? ReportBuilderService.Columns[dataset]; ViewBag.Dept = dept; ViewBag.Depts = await org.DepartmentsAsync(); ViewBag.Year = y; ViewBag.Month = mo;
+        try { return View(run ? await builder.RunAsync(dataset, cols, dept, y, mo) : null); }
         catch (DomainException ex) { TempData["err"] = L[ex.Message]; return Redirect("/"); }
     }
 
-    public async Task<IActionResult> BuilderFile(string dataset, string[]? cols, int? dept, string format = "xlsx")
+    public async Task<IActionResult> BuilderFile(string dataset, string[]? cols, int? dept, string format = "xlsx", int? year = null, int? month = null)
     {
         if (!me.Can(Perm.Reports)) return Forbidden();
         if (!ReportBuilderService.Columns.ContainsKey(dataset ?? "")) return BadRequest();
         try {
-            var t = await builder.RunAsync(dataset!, cols, dept);
+            var t = await builder.RunAsync(dataset!, cols, dept, year ?? clock.Today.Year, month ?? clock.Today.Month);
             return format == "csv" ? File(System.Text.Encoding.UTF8.GetBytes(ReportService.ToCsv(t)), "text/csv", $"{t.Key}.csv")
                 : File(XlsxWriter.Build(t.Key, t.Columns, t.Rows), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"{t.Key}.xlsx");
         } catch (DomainException) { return BadRequest(); }

@@ -76,7 +76,7 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
         return new DashboardData(kpis, byDept, trend, payTrend, byStatus, expiring, pending, hires, company);
     }
 
-    public static readonly string[] ReportKeys = ["employees", "attendance", "leave", "payroll", "turnover", "headcount", "payrolltrend", "approvalstats", "documentexpiry", "movements", "attendanceexceptions", "overtime", "pipeline", "workflowsla", "rejectionreasons"];
+    public static readonly string[] ReportKeys = ["executive", "employees", "attendance", "leave", "payroll", "turnover", "headcount", "payrolltrend", "approvalstats", "documentexpiry", "movements", "attendanceexceptions", "overtime", "pipeline", "workflowsla", "rejectionreasons"];
 
     public async Task<ReportTable> BuildAsync(string key, int year, int month)
     {
@@ -175,6 +175,38 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
                 var allHist = await repo.ToListAsync(repo.Query<StatusHistory>());
                 var rows = HeadcountRows(emps, allHist, year, month);
                 return new("headcount", ["Department", "Headcount at start", "Hires", "Rehires", "Exits", "Headcount at end", "Turnover %"], rows);
+            case "executive":
+            {
+                // US-PH3-010 part 2: read-only month-over-month executive summary, assembled from the same data as the headcount, attendance and payroll reports. Nothing is stored. No forecasting.
+                var hist3 = await repo.ToListAsync(repo.Query<StatusHistory>());
+                var pm2 = new DateTime(year, month, 1).AddMonths(-1);
+                var cur = HeadcountRows(emps, hist3, year, month);
+                var prev = HeadcountRows(emps, hist3, pm2.Year, pm2.Month);
+                int Sum(List<List<string>> rr, int i) => rr.Sum(r => int.Parse(r[i], CultureInfo.InvariantCulture));
+                string Turn(List<List<string>> rr) { var s = Sum(rr, 1); var e = Sum(rr, 5); var avg = (s + e) / 2m; return avg == 0 ? "-" : (Sum(rr, 4) / avg * 100m).ToString("0.0", CultureInfo.InvariantCulture); }
+                var w2 = emps.Where(e => e.IsWorking).ToList();
+                var sc = await attendance.SummariesAsync(w2, year, month);
+                var sp = await attendance.SummariesAsync(w2, pm2.Year, pm2.Month);
+                string Abs(Dictionary<int, AttendanceSummary> s) { var wd = s.Values.Sum(x => x.WorkingDays); return wd == 0 ? "-" : (100m * s.Values.Sum(x => x.AbsentDays) / wd).ToString("0.0", CultureInfo.InvariantCulture); }
+                string Diff(string a, string b) => a == "-" || b == "-" ? "-" : (decimal.Parse(a, CultureInfo.InvariantCulture) - decimal.Parse(b, CultureInfo.InvariantCulture)).ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture);
+                var rows3 = new List<List<string>>();
+                void Num(string label, int a, int b) => rows3.Add([label, a.ToString(), b.ToString(), (a - b).ToString("+0;-0;0", CultureInfo.InvariantCulture)]);
+                Num("Headcount at month end", Sum(cur, 5), Sum(prev, 5));
+                Num("Hires in month", Sum(cur, 2), Sum(prev, 2));
+                Num("Exits in month", Sum(cur, 4), Sum(prev, 4));
+                var tc = Turn(cur); var tp = Turn(prev);
+                rows3.Add(["Turnover %", tc, tp, Diff(tc, tp)]);
+                var ac = Abs(sc); var ap = Abs(sp);
+                rows3.Add(["Absence rate %", ac, ap, Diff(ac, ap)]);
+                if (me.Can(Perm.ReportsFin))
+                {
+                    var runs2 = await repo.ToListAsync(repo.Query<PayrollRun>());
+                    async Task<decimal?> Gross(int yy, int mm) { var r0 = runs2.FirstOrDefault(x => x.Year == yy && x.Month == mm); if (r0 == null) return null; var ls = await repo.ToListAsync(repo.Query<PayrollLine>().Where(l => l.RunId == r0.Id)); return ls.Count == 0 ? null : ls.Sum(l => l.Gross); }
+                    var gc = await Gross(year, month); var gp = await Gross(pm2.Year, pm2.Month);
+                    rows3.Add(["Gross payroll (illustrative, not legally validated)", gc is { } g1 ? F(g1) : "-", gp is { } g2 ? F(g2) : "-", gc is > 0 && gp is > 0 ? ((gc.Value - gp.Value) / gp.Value * 100).ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + "%" : "-"]);
+                }
+                return new("executive", ["Metric", "This month", "Previous month", "Change"], rows3);
+            }
             default: // turnover
                 var left = emps.Where(e => !e.IsWorking).ToList();
                 var hist = await repo.ToListAsync(repo.Query<StatusHistory>());
