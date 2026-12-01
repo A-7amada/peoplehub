@@ -19,7 +19,7 @@ Test cases
 - TC-PH2-017-2-2: the full 246 role/language render check stays green (AC4).
 - TC-PH2-017-2-3: the full suite stays green (gate).
 
-Status: not started.
+Status: script extended (tests/browser/mobile-viewport.cjs covers profile tabs, /Reports/Builder, /Reports?key=executive, /HeadcountPlan, /Platform, /Admin pages for hr, drill-ins for employee/manager/payroll). The extended audit run against the local fixture is pending; any overflow fix found by it restarts the gate before pushing. TC-PH2-017-2-3 covered by the full gate (977 tests, 0 failed).
 
 ## Story US-PH2-019 part 2: more custom report builder datasets
 As an HR user, I want the custom report builder to cover attendance and overtime as well, so that I can export the operational data I need without asking for a new fixed report.
@@ -40,7 +40,7 @@ Test cases
 - TC-PH2-019-2-5: CSV and XLSX export produce the same rows as the on-screen table (AC3).
 - TC-PH2-019-2-6: the full suite stays green (gate).
 
-Status: not started.
+Status: implemented (ReportBuilderService attendance and overtime datasets with year/month, controller and view wiring; tests ReportBuilderPeriodTests TC-PH2-019-2-1 to 5; TC-PH2-019-2-6 is the full gate). Live 2026-12-01.
 
 ## Story US-PH3-010 part 2: executive month-over-month summary
 As an executive, I want a short month-over-month summary of the key HR numbers, so that I can see direction without reading every report.
@@ -61,7 +61,7 @@ Test cases
 - TC-PH3-010-2-4: a scoped manager sees only their scope's figures (AC4).
 - TC-PH3-010-2-5: the full suite stays green (gate).
 
-Status: not started.
+Status: implemented (report key executive on /Reports; tests ExecutiveSummaryTests TC-PH3-010-2-1 to 4; TC-PH3-010-2-5 is the full gate). Live 2026-12-01. The payroll row shows only with the finance report grant and keeps the illustrative label.
 
 ## Story US-PH3-011 part 2: headcount plan cost summary
 As an HR planner, I want the headcount plan to also show the current monthly basic cost per department and the total gap cost, so that the plan has a money view, not only counts.
@@ -81,7 +81,7 @@ Test cases
 - TC-PH3-011-2-4: the page renders the illustrative label in English and Arabic (AC2).
 - TC-PH3-011-2-5: the full suite stays green (gate).
 
-Status: not started.
+Status: implemented (PlanRow.CurrentCost, totals row on /HeadcountPlan; tests HeadcountPlanTests TC-PH3-011-2-1 and 2-2, TC-PH3-011-2-3 via NeedsOrgManage, TC-PH3-011-2-4 by page review EN/AR, TC-PH3-011-2-5 is the full gate). Live 2026-12-01.
 
 ## Explicitly out of this batch
 - US-PH3-010 / US-PH3-011 forecasting and scenarios: deferred (ENT-006).
