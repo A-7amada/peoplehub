@@ -5912,6 +5912,13 @@ namespace PeopleHub.Infrastructure.Migrations.Postgres
                     b.Property<int>("ConsecutiveFailures")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("DeadLettered")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LastCorrelationId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("LastError")
                         .IsRequired()
                         .HasColumnType("text");

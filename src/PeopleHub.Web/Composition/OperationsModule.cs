@@ -6,7 +6,14 @@ public static class OperationsModule
     public static IServiceCollection AddOperationsModule(this IServiceCollection s)
     {
         s.AddScoped<PeopleHub.Application.Modules.Operations.IntegrationOutbox>();
-        s.AddScoped<PeopleHub.Application.Modules.Operations.ScheduledJobs>();
+        // PH1-010: bounded retry maximum, default 5 (illustrative, not final); JOB_MAX_FAILURES overrides.
+        s.AddScoped(sp =>
+        {
+            var jobs = Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<PeopleHub.Application.Modules.Operations.ScheduledJobs>(sp);
+            var cfg = sp.GetService<IConfiguration>()?["JOB_MAX_FAILURES"];
+            if (int.TryParse(cfg, out var max) && max > 0) jobs.MaxConsecutiveFailures = max;
+            return jobs;
+        });
         s.AddScoped<PeopleHub.Application.Modules.Operations.OperationsProjection>();
         s.AddScoped<PeopleHub.Application.Modules.Operations.RetentionReview>();
         s.AddScoped<PeopleHub.Application.Modules.Operations.IntegrationRegistry>();

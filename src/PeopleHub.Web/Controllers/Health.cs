@@ -14,6 +14,8 @@ public class HealthController(AppDbContext db):Controller
 public class DiagnosticsController(Loc loc,RequestMetrics metrics,OperationsProjection ops,ScheduledJobs jobs):BaseController(loc)
 {
  [RequirePerm(Perm.AdmSettings)]public async Task<IActionResult> Index(){ViewBag.Ops=await ops.SnapshotAsync();ViewBag.Jobs=await jobs.ListAsync();ViewBag.Files=await ops.StoredFilesAsync();return View(metrics.Snapshot());}
+ /// <summary>PH1-010: an authorized operator requeues a dead-lettered job; step-up as for other admin actions.</summary>
+ [HttpPost][RequirePerm(Perm.AdmSettings)][RequireStepUp]public async Task<IActionResult> RequeueJob(string name){await jobs.RequeueAsync(name);return RedirectToAction(nameof(Index));}
 }
 
 /// <summary>OpenTelemetry-compatible metrics scrape endpoint. Off unless METRICS_TOKEN is configured (then 404); with a token it needs "Authorization: Bearer &lt;token&gt;".</summary>
