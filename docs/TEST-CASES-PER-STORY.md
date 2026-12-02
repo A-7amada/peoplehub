@@ -126,7 +126,7 @@ Generated from the acceptance criteria in `docs/roadmap-drafts/USER-STORIES-*.md
 ## US-PH1-011 Operational observability
 
 - Strict status: Partial
-- Test classes: `OpenMetricsTests` (5), `OperationsProjectionTests` (1), `RequestMetricsTests` (3)
+- Test classes: `OpenMetricsTests` (5), `JobOpenMetricsTests` (4), `OperationsProjectionTests` (1), `RequestMetricsTests` (3)
 - Criteria to prove:
   - Structured logs include correlation identifiers and relevant tenant context without leaking sensitive data.
   - Health checks cover application readiness and critical dependencies.
