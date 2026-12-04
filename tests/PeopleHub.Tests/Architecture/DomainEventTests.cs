@@ -27,13 +27,16 @@ public class DomainEventTests
         var from = emp.Status; var to = from == EmployeeStatus.Suspended ? EmployeeStatus.Active : EmployeeStatus.Suspended;
         emp.Status = to; Assert.Empty(cap.Seen);
         await db.SaveChangesAsync();
-        var ev = Assert.IsType<EmployeeStatusChanged>(Assert.Single(cap.Seen));
+        var ev = Assert.IsType<EmployeeStatusChanged>(Assert.Single(cap.Seen.OfType<EmployeeStatusChanged>()));
         Assert.Equal((emp.Id, from, to, 1), (ev.EmployeeId, ev.From, ev.To, ev.TenantId));
+        // US-D2-005: the same save also raises the LedgerHub master-sync upsert, after the save only
+        Assert.Equal(emp.Id, Assert.IsType<EmployeeLedgerUpserted>(Assert.Single(cap.Seen.OfType<EmployeeLedgerUpserted>())).EmployeeId);
     }
-    [Fact] public async Task UnrelatedChangeRaisesNothing()
+    [Fact] public async Task UnrelatedChangeRaisesOnlyTheLedgerUpsert()
     {
         var (db, cap) = await Make();
         var emp = await db.Set<Employee>().FirstAsync(); emp.MaritalStatus = emp.MaritalStatus + "x"; await db.SaveChangesAsync();
-        Assert.Empty(cap.Seen);
+        // US-D2-005: any employee save syncs the master record to LedgerHub; no status event for an unrelated change
+        Assert.Equal(emp.Id, Assert.IsType<EmployeeLedgerUpserted>(Assert.Single(cap.Seen)).EmployeeId);
     }
 }

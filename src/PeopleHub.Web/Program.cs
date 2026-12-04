@@ -51,6 +51,11 @@ builder.Services.AddScoped<HttpTenantContext>();
 builder.Services.AddScoped<PeopleHub.Application.Common.Tenancy.ITenantContext>(sp => sp.GetRequiredService<HttpTenantContext>());
 builder.Services.AddScoped<PeopleHub.Application.Common.Events.IDomainEventDispatcher, PeopleHub.Infrastructure.Events.DomainEventDispatcher>();
 builder.Services.AddScoped<PeopleHub.Application.Common.Events.IDomainEventHandler<PeopleHub.Application.Common.Events.EmployeeStatusChanged>, PeopleHub.Infrastructure.Events.EmployeeStatusChangedLogger>();
+// D2 LedgerHub sync: transport port and the Operations subscribers to the shared domain events.
+builder.Services.AddScoped<PeopleHub.Application.Common.ILedgerHttp, PeopleHub.Web.Services.LedgerHttp>();
+builder.Services.AddScoped<PeopleHub.Application.Common.Events.IDomainEventHandler<PeopleHub.Application.Common.Events.EmployeeLedgerUpserted>, PeopleHub.Application.Modules.Operations.LedgerEmployeeSyncHandler>();
+builder.Services.AddScoped<PeopleHub.Application.Common.Events.IDomainEventHandler<PeopleHub.Application.Common.Events.EmployeeStatusChanged>, PeopleHub.Application.Modules.Operations.LedgerEmployeeSyncHandler>();
+builder.Services.AddScoped<PeopleHub.Application.Common.Events.IDomainEventHandler<PeopleHub.Application.Common.Events.PayrollFinalized>, PeopleHub.Application.Modules.Operations.LedgerPayrollPostedHandler>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<PeopleHub.Infrastructure.Caching.InProcessCache>();
 builder.Services.AddScoped<PeopleHub.Application.Common.Caching.ICache>(sp => new PeopleHub.Infrastructure.Caching.TenantKeyedCache(sp.GetRequiredService<PeopleHub.Infrastructure.Caching.InProcessCache>(), sp.GetRequiredService<PeopleHub.Application.Common.Tenancy.ITenantContext>()));

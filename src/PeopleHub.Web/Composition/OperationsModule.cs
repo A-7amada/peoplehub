@@ -20,16 +20,12 @@ public static class OperationsModule
         s.AddScoped<PeopleHub.Application.Modules.Operations.RetentionReview>();
         s.AddScoped<PeopleHub.Application.Modules.Operations.IntegrationRegistry>();
         // D2: the PeopleHub side of the LedgerHub contract. One sender instance per contract event type.
-        s.AddScoped<PeopleHub.Application.Common.ILedgerHttp, PeopleHub.Web.Services.LedgerHttp>();
         s.AddScoped<PeopleHub.Application.Modules.Operations.LedgerHubService>();
         foreach (var t in new[] { "employee.upsert", "employee.terminate", "costcentre.upsert", "payroll.posted" })
             s.AddScoped<PeopleHub.Application.Modules.Operations.IIntegrationHandler>(sp =>
                 new PeopleHub.Application.Modules.Operations.LedgerHubSender(t,
                     sp.GetRequiredService<PeopleHub.Domain.Interfaces.IRepository>(),
                     sp.GetRequiredService<PeopleHub.Application.Common.ILedgerHttp>()));
-        s.AddScoped<PeopleHub.Application.Common.Events.IDomainEventHandler<PeopleHub.Application.Common.Events.EmployeeLedgerUpserted>, PeopleHub.Application.Modules.Operations.LedgerEmployeeSyncHandler>();
-        s.AddScoped<PeopleHub.Application.Common.Events.IDomainEventHandler<PeopleHub.Application.Common.Events.EmployeeStatusChanged>, PeopleHub.Application.Modules.Operations.LedgerEmployeeSyncHandler>();
-        s.AddScoped<PeopleHub.Application.Common.Events.IDomainEventHandler<PeopleHub.Application.Common.Events.PayrollFinalized>, PeopleHub.Application.Modules.Operations.LedgerPayrollPostedHandler>();
         return s;
     }
 }

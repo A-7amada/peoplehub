@@ -136,6 +136,7 @@ public class LedgerHubService(IRepository repo, ICurrentUser me, AuditService au
         if (existing != null && existing.Status is "Queued" or "Delivered" or "Duplicate") return existing;
         var posting = existing ?? new LedgerPayrollPosting { RunId = r.Id, CalcVersion = r.CalculationVersion };
         posting.Actor = actor; posting.At = clock.UtcNow;
+        string? blockError = null;
         var c = await ConnectionAsync();
         if (c == null || c.Status != "Enabled")
         {
@@ -151,7 +152,7 @@ public class LedgerHubService(IRepository repo, ICurrentUser me, AuditService au
             if (missing.Length > 0)
             {
                 posting.Status = "MappingMissing"; posting.Detail = "Missing account mapping: " + string.Join(", ", missing); posting.EventKey = "";
-                if (throwOnMappingMissing) { Track(posting); await repo.SaveAsync(); throw new DomainException("err.ledgerMapping"); }
+                if (throwOnMappingMissing) blockError = "err.ledgerMapping";
             }
             else
             {
@@ -164,7 +165,8 @@ public class LedgerHubService(IRepository repo, ICurrentUser me, AuditService au
             }
         }
         Track(posting);
-        await repo.SaveAsync();
+        await repo.SaveAsync(); // single save: the posting row and the outbox event commit together (ARC-003)
+        if (blockError != null) throw new DomainException(blockError);
         return posting;
 
         void Track(LedgerPayrollPosting p) { if (p.Id == 0) repo.Add(p); }
