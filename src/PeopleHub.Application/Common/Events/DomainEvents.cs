@@ -13,3 +13,9 @@ public interface IDomainEventDispatcher { Task DispatchAsync(IReadOnlyCollection
 
 /// <summary>Raised when an employee's employment status changes (hire, suspension, termination, rehire).</summary>
 public sealed record EmployeeStatusChanged(int TenantId, int EmployeeId, EmployeeStatus From, EmployeeStatus To) : IDomainEvent;
+
+/// <summary>US-D2-005: raised after any save that added or modified an employee, so the LedgerHub sync can upsert without the Employees module referencing Operations.</summary>
+public sealed record EmployeeLedgerUpserted(int TenantId, int EmployeeId) : IDomainEvent;
+
+/// <summary>US-D2-003: raised when a payroll run reaches Finalized, so the LedgerHub posting is queued without the Payroll module referencing Operations.</summary>
+public sealed record PayrollFinalized(int TenantId, int RunId, int CalcVersion) : IDomainEvent;

@@ -28,7 +28,8 @@ public class PerfWorker(IServiceScopeFactory scopes, ILogger<PerfWorker> log) : 
             ("EmploymentSchedule",JobTracker.Track(scopes,"EmploymentSchedule",TenantJobs.PerTenant(scopes,sp=>sp.GetRequiredService<EmploymentTimeline>().ApplyDueAsync()))),
             ("UsageMetering",JobTracker.Track(scopes,"UsageMetering",sp=>sp.GetRequiredService<PeopleHub.Infrastructure.Persistence.SubscriptionAdminService>().RecordCurrentMonthAsync(sp.GetRequiredService<PeopleHub.Application.Common.AppClock>().Today))),
             ("SubscriptionLifecycle",JobTracker.Track(scopes,"SubscriptionLifecycle",sp=>sp.GetRequiredService<PeopleHub.Infrastructure.Persistence.SubscriptionAdminService>().EvaluateAllAsync(DateTime.UtcNow.Date))),
-            ("PerformanceMaintenance",JobTracker.Track(scopes,"PerformanceMaintenance",TenantJobs.PerTenant(scopes,sp=>sp.GetRequiredService<PerfService>().MaintainAsync())))];
+            ("PerformanceMaintenance",JobTracker.Track(scopes,"PerformanceMaintenance",TenantJobs.PerTenant(scopes,sp=>sp.GetRequiredService<PerfService>().MaintainAsync()))),
+            ("IntegrationOutbox",JobTracker.Track(scopes,"IntegrationOutbox",TenantJobs.PerTenant(scopes,sp=>sp.GetRequiredService<PeopleHub.Application.Modules.Operations.IntegrationOutbox>().ProcessDueAsync())))];
         while (!stop.IsCancellationRequested)
         {
             await RunJobsAsync(scopes,jobs,(name,ex)=>log.LogWarning(ex,"Maintenance job {Job} deferred",name),stop);

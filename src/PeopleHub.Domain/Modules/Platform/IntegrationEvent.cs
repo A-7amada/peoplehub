@@ -3,6 +3,8 @@ namespace PeopleHub.Domain.Entities;
 public class IntegrationEvent
 {
  public int Id {get;set;}
+ /// <summary>US-D2-001: owning tenant; the convention filter keeps one tenant's events invisible to every other tenant (TC-D2-007).</summary>
+ public int TenantId {get;set;}
  public string EventType {get;set;}="";
  public int SchemaVersion {get;set;}=1;
  /// <summary>Unique per logical event so a retried or replayed producer cannot create a duplicate.</summary>

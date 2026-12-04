@@ -70,6 +70,10 @@ public partial class Loc
         A("login.password", "Password", "كلمة المرور");
         A("login.submit", "Sign in", "دخول");
         A("login.invalid", "Invalid email or password.", "البريد أو كلمة المرور غير صحيحة.");
+        A("err.ledgerUrl", "The LedgerHub address must start with https://", "عنوان دفتر الحسابات يجب أن يبدأ بـ https://");
+        A("err.ledgerPair", "Pairing failed: the code is invalid, expired or already used", "فشل الاقتران: الرمز غير صالح أو منتهي أو مستخدم");
+        A("err.ledgerMapping", "Posting blocked: map every used payroll component to a LedgerHub account first (Integrations page)", "الترحيل محظور: عيّن حساباً لكل مكون رواتب مستخدم أولاً (صفحة التكاملات)");
+        A("err.ledgerUnbalanced", "Refused to build an unbalanced journal", "رُفض بناء قيد غير متوازن");
         A("login.demo", "Demo accounts", "حسابات تجريبية");
         A("login.demoNote", "Password for all of the above: Demo123! . The HR admin account ⁦(hr@peoplehub.local)⁩ uses a password set by the host.", "كلمة المرور لكل الحسابات أعلاه: ⁦Demo123!⁩ . حساب مدير الموارد البشرية ⁦(hr@peoplehub.local)⁩ له كلمة مرور يحددها المستضيف.");
         A("login.hero", "One place for people, time, leave and pay.", "مكان واحد للموظفين والحضور والإجازات والرواتب.");

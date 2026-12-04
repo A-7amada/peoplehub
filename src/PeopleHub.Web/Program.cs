@@ -45,6 +45,8 @@ builder.Services.AddSingleton<AppClock>();
 builder.Services.AddSingleton<RequestMetrics>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, WebCurrentUser>();
+// D2: outbound calls to the LedgerHub contract endpoints. Short timeout: a sleeping free-tier host must fail fast into the outbox retry, not hang the worker.
+builder.Services.AddHttpClient("ledgerhub", c => c.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<HttpTenantContext>();
 builder.Services.AddScoped<PeopleHub.Application.Common.Tenancy.ITenantContext>(sp => sp.GetRequiredService<HttpTenantContext>());
 builder.Services.AddScoped<PeopleHub.Application.Common.Events.IDomainEventDispatcher, PeopleHub.Infrastructure.Events.DomainEventDispatcher>();

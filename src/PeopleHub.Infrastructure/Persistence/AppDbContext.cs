@@ -43,8 +43,18 @@ public class AppDbContext : DbContext, IRepository
     public override async Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
         var raised = CollectDomainEvents();
+        // Captured pre-save, mapped to events post-save so an added employee's store id is known (US-D2-005).
+        var touchedEmployees = ChangeTracker.Entries<Employee>().Where(x => x.State is EntityState.Added or EntityState.Modified).Select(x => x.Entity).ToList();
+        var finalizedRuns = ChangeTracker.Entries<PayrollRun>()
+            .Where(x => x.State == EntityState.Modified && x.Property(p => p.Status).IsModified && Equals(x.Property(p => p.Status).CurrentValue, PayrollStatus.Finalized))
+            .Select(x => (x.Entity.Id, x.Entity.CalculationVersion)).ToList();
         var n = await SaveGuardedAsync(ct);
-        if (events != null && raised.Count > 0) await events.DispatchAsync(raised, ct);
+        if (events != null)
+        {
+            foreach (var emp in touchedEmployees) raised.Add(new EmployeeLedgerUpserted(CurrentTenantId, emp.Id));
+            foreach (var (id, ver) in finalizedRuns) raised.Add(new PayrollFinalized(CurrentTenantId, id, ver));
+            if (raised.Count > 0) await events.DispatchAsync(raised, ct);
+        }
         return n;
     }
 
@@ -156,6 +166,8 @@ public class AppDbContext : DbContext, IRepository
         Encrypt<Employee>(x => x.NationalId, "Employee.NationalId");
         Encrypt<Employee>(x => x.Iban, "Employee.Iban");
         Encrypt<PayrollLine>(x => x.IbanSnapshot, "PayrollLine.IbanSnapshot");
+        Encrypt<LedgerHubConnection>(x => x.ApiKey, "LedgerHubConnection.ApiKey");
+        Encrypt<LedgerHubConnection>(x => x.SigningSecret, "LedgerHubConnection.SigningSecret");
     }
 
     protected override void OnModelCreating(ModelBuilder b)

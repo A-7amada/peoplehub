@@ -29,6 +29,9 @@ static class TenantUniqueKeys
         b.Entity<EmployeeLetter>().HasIndex("TenantId", nameof(EmployeeLetter.EmployeeId), nameof(EmployeeLetter.Status));
         // ADR-0023 stage 1: values people or devices choose are unique per tenant, not across the whole database.
         b.Entity<IntegrationEvent>().HasIndex("TenantId", nameof(IntegrationEvent.IdempotencyKey)).IsUnique();
+        b.Entity<LedgerHubConnection>().HasIndex("TenantId").IsUnique();
+        b.Entity<LedgerAccountMapping>().HasIndex("TenantId", nameof(LedgerAccountMapping.Component)).IsUnique();
+        b.Entity<LedgerPayrollPosting>().HasIndex("TenantId", nameof(LedgerPayrollPosting.RunId), nameof(LedgerPayrollPosting.CalcVersion)).IsUnique();
         b.Entity<WorkflowRevision>().HasIndex("TenantId", nameof(WorkflowRevision.Kind), nameof(WorkflowRevision.Hash)).IsUnique();
         b.Entity<HrFieldDefinition>().HasIndex("TenantId", nameof(HrFieldDefinition.Label)).IsUnique();
         b.Entity<DevicePunch>().HasIndex("TenantId", nameof(DevicePunch.IdempotencyKey)).IsUnique();

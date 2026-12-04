@@ -1,5 +1,5 @@
 @using PeopleHub.Application.Modules.Operations
-@{ViewData["Title"]=T.IsAr?"كتالوج التكاملات":"Integration catalog";Func<string,string,string>X=(e,a)=>T.IsAr?a:e;var rows=(List<IntegrationEntry>)ViewBag.Rows;}
+@{ViewData["Title"]=T.IsAr?"كتالوج التكاملات":"Integration catalog";Func<string,string,string>X=(e,a)=>T.IsAr?a:e;var rows=(List<IntegrationEntry>)ViewBag.Rows;var ledger=(PeopleHub.Domain.Entities.LedgerHubConnection?)ViewBag.Ledger;var mappings=(List<PeopleHub.Domain.Entities.LedgerAccountMapping>)ViewBag.Mappings;var postings=(List<PeopleHub.Domain.Entities.LedgerPayrollPosting>)ViewBag.Postings;}
 <div class="page-head"><div><h1>@ViewData["Title"]</h1><p class="sub">@X("Registry of external integrations and their status","سجل التكاملات الخارجية وحالتها")</p></div><a class="btn" href="/Retention">@X("Retention and legal hold","الاحتفاظ والتجميد القانوني")</a></div>
 <p class="muted small">@X("This registry holds descriptions only. No password, key or token is stored or shown here: the reference label names the item in your approved secrets store. Enabling an entry records intent; no adapter is connected yet. Illustrative demo data.","يحتفظ هذا السجل بالأوصاف فقط. لا تُخزن أو تُعرض هنا أي كلمة مرور أو مفتاح أو رمز: تسمية المرجع تحدد العنصر في مخزن الأسرار المعتمد. التفعيل يسجل النية فقط ولا يوجد موصل متصل بعد. بيانات توضيحية.")</p>
 <div class="card mb"><div class="card-b"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Name","الاسم")</th><th>@X("Purpose","الغرض")</th><th>@X("Owner","المالك")</th><th>@X("Version","الإصدار")</th><th>@X("Authentication","المصادقة")</th><th>@X("Credential reference","مرجع الاعتماد")</th><th>@X("Last rotation","آخر تدوير")</th><th>@X("Status","الحالة")</th><th></th></tr></thead><tbody>
@@ -17,3 +17,39 @@
 <div class="field"><label>@X("Authentication","المصادقة")</label><select class="input" name="authMethod">@foreach(var a in IntegrationRegistry.AuthMethods){<option>@a</option>}</select></div>
 <div class="field"><label>@X("Credential reference (label only)","مرجع الاعتماد (تسمية فقط)")</label><input class="input" name="credentialRef" maxlength="100"></div>
 <div class="field"><label>&nbsp;</label><button class="btn btn-primary">@X("Register (starts disabled)","تسجيل (يبدأ معطلاً)")</button></div></form></div></div>
+
+<div class="card mb"><div class="card-h"><h2>@X("LedgerHub payroll link","ربط دفتر الحسابات LedgerHub")</h2></div><div class="card-b">
+<p class="muted small">@X("Signed webhooks from the transactional outbox (contract v1). The API key and signing secret are stored encrypted and never shown here. Payroll is never blocked by LedgerHub: failures retry in the outbox and dead-letter after 5 attempts.","خطافات موقعة من صندوق الأحداث (العقد v1). مفتاح API وسر التوقيع مخزنان مشفرين ولا يظهران هنا أبداً. الرواتب لا تتوقف بسبب LedgerHub: الأعطال تُعاد من الصندوق وتنتقل للرسائل الميتة بعد 5 محاولات.")</p>
+@if(ledger==null){
+<form method="post" action="/Integrations/Pair" asp-antiforgery="true" class="form-grid">
+<div class="field"><label>@X("LedgerHub address","عنوان LedgerHub")</label><input class="input" name="baseUrl" dir="ltr" placeholder="https://ledgerhub.example.com" required maxlength="200"></div>
+<div class="field"><label>@X("Company id","معرّف الشركة")</label><input class="input" name="companyId" dir="ltr" required maxlength="100"></div>
+<div class="field"><label>@X("One-time pairing code","رمز الاقتران لمرة واحدة")</label><input class="input" name="code" dir="ltr" required maxlength="100"></div>
+<div class="field"><label>&nbsp;</label><button class="btn btn-primary">@X("Pair","اقتران")</button></div></form>}
+else{
+<p>@Ui.Chip(ledger.Status=="Enabled"?X("Enabled","مفعّل"):X("Disabled","معطّل"),ledger.Status=="Enabled"?"green":"gray") <span dir="ltr">@ledger.BaseUrl</span> · @X("company","الشركة") <span dir="ltr">@ledger.CompanyId</span> · @X("paired","اقترن") @ledger.PairedAt.ToString("yyyy-MM-dd") @X("by","بواسطة") @ledger.PairedBy
+@if(ledger.LastDeliveryAt!=null){<br><span class="muted small">@X("Last delivery","آخر تسليم"): @ledger.LastDeliveryAt?.ToString("yyyy-MM-dd HH:mm") UTC — @ledger.LastDeliveryNote</span>}</p>
+<form class="dinline" method="post" action="/Integrations/LedgerStatus" asp-antiforgery="true"><input type="hidden" name="enabled" value="@(ledger.Status=="Enabled"?"false":"true")"><button class="btn btn-sm">@(ledger.Status=="Enabled"?X("Disable","تعطيل"):X("Enable","تفعيل"))</button></form>
+<form class="dinline" method="post" action="/Integrations/SyncEmployees" asp-antiforgery="true"><button class="btn btn-sm">@X("Sync all employees now","مزامنة كل الموظفين الآن")</button></form>
+<form class="dinline" method="post" action="/Integrations/Pair" asp-antiforgery="true" style="display:inline-flex;gap:6px"><input type="hidden" name="baseUrl" value="@ledger.BaseUrl"><input type="hidden" name="companyId" value="@ledger.CompanyId"><input class="input" name="code" dir="ltr" placeholder="@X("New pairing code (rotation)","رمز اقتران جديد (تدوير)")" required maxlength="100"><button class="btn btn-sm">@X("Rotate key","تدوير المفتاح")</button></form>
+
+<h3 style="margin-top:14px">@X("Account mapping","تعيين الحسابات")</h3>
+<p class="muted small">@X("A run cannot be posted while a component it uses has no mapping. Posting retries from the table below after you fix the mapping.","لا يمكن ترحيل تشغيلة ما دام أحد مكوناتها بلا حساب. أعد المحاولة من الجدول أدناه بعد إصلاح التعيين.")</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Component","المكوّن")</th><th>@X("LedgerHub account","حساب LedgerHub")</th><th>@X("By","بواسطة")</th><th></th></tr></thead><tbody>
+@foreach(var m in mappings){<tr><td dir="ltr">@m.Component</td><td dir="ltr">@m.AccountCode</td><td>@m.Actor</td><td><form class="dinline" method="post" action="/Integrations/DeleteMapping" asp-antiforgery="true"><input type="hidden" name="id" value="@m.Id"><button class="btn btn-sm">@X("Remove","حذف")</button></form></td></tr>}
+@if(mappings.Count==0){<tr><td colspan="4">@X("No mappings yet.","لا توجد تعيينات بعد.")</td></tr>}
+</tbody></table></div>
+<form method="post" action="/Integrations/SetMapping" asp-antiforgery="true" class="form-grid" style="margin-top:8px">
+<div class="field"><label>@X("Component","المكوّن")</label><select class="input" name="component">@foreach(var c in PeopleHub.Domain.Entities.LedgerComponents.Names){<option>@c</option>}</select></div>
+<div class="field"><label>@X("Account code","رمز الحساب")</label><input class="input" name="accountCode" dir="ltr" required maxlength="40"></div>
+<div class="field"><label>&nbsp;</label><button class="btn">@X("Save mapping","حفظ التعيين")</button></div></form>
+
+<h3 style="margin-top:14px">@X("Payroll posting and reconciliation","ترحيل الرواتب والمطابقة")</h3>
+<p class="muted small">@X("PeopleHub totals are recorded at enqueue; LedgerHub acknowledges delivery on the link status above (a read-back totals API is on the LedgerHub roadmap). A higher calculation version reverses the earlier journal on the LedgerHub side.","تُسجل إجماليات PeopleHub عند الجدولة؛ ويؤكد LedgerHub التسليم في حالة الرابط أعلاه (واجهة قراءة الإجماليات على خارطة طريق LedgerHub). النسخة الأعلى من الحساب تعكس القيد السابق لدى LedgerHub.")</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Run","التشغيلة")</th><th>@X("Version","النسخة")</th><th>@X("Status","الحالة")</th><th>@X("Total debit","إجمالي المدين")</th><th>@X("Net payable","صافي المستحق")</th><th>@X("Detail","التفاصيل")</th><th></th></tr></thead><tbody>
+@foreach(var q in postings){<tr><td dir="ltr">@q.RunId</td><td>@q.CalcVersion</td><td>@Ui.Chip(q.Status,q.Status=="Queued"||q.Status=="Delivered"?"green":q.Status=="Off"?"gray":"amber")</td><td dir="ltr">@q.TotalDebit.ToString("0.00")</td><td dir="ltr">@q.NetPayable.ToString("0.00")</td><td class="small">@q.Detail</td>
+<td>@if(q.Status=="MappingMissing"||q.Status=="Failed"){<form class="dinline" method="post" action="/Integrations/PostRun" asp-antiforgery="true"><input type="hidden" name="runId" value="@q.RunId"><button class="btn btn-sm">@X("Post now","رحّل الآن")</button></form>}</td></tr>}
+@if(postings.Count==0){<tr><td colspan="7">@X("No postings yet: they appear when a payroll run is finalized.","لا توجد ترحيلات بعد: تظهر عند إقفال تشغيلة رواتب.")</td></tr>}
+</tbody></table></div>
+}
+</div></div>

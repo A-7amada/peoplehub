@@ -8,6 +8,8 @@ public interface ICountryPack
     string Country { get; }
     DateTime EffectiveFrom { get; }
     decimal InsuranceRate { get; }
+    /// <summary>Employer social-insurance share of the clamped insurable wage (US-D2-003 ledger posting). Demo value, specialist review pending.</summary>
+    decimal EmployerInsuranceRate { get; }
     decimal InsuranceMin { get; }
     decimal InsuranceCap { get; }
     decimal AnnualExemption { get; }
@@ -20,6 +22,7 @@ public interface ICountryPack
 public sealed class EgyptPack : ICountryPack
 {
     public const decimal InsuranceRate = 0.11m;
+    public const decimal EmployerInsuranceRate = 0.1875m;
     public const decimal InsuranceMin = 2700m;
     public const decimal InsuranceCap = 16700m;
     public const decimal AnnualExemption = 20000m;
@@ -29,6 +32,7 @@ public sealed class EgyptPack : ICountryPack
     public string Country => "EG";
     public DateTime EffectiveFrom => new(2026, 1, 1);
     decimal ICountryPack.InsuranceRate => InsuranceRate;
+    decimal ICountryPack.EmployerInsuranceRate => EmployerInsuranceRate;
     decimal ICountryPack.InsuranceMin => InsuranceMin;
     decimal ICountryPack.InsuranceCap => InsuranceCap;
     decimal ICountryPack.AnnualExemption => AnnualExemption;

@@ -55,7 +55,7 @@ Nine built-in roles are seeded (admins can add more): system admin, HR manager, 
 | `ceo@peoplehub.local` | Top management |
 | `hr@peoplehub.local` | System admin + HR manager |
 
-All accounts except `hr@` use the password `Demo123!` (fictional data only). The `hr@` password comes from the `HR_SEED_PASSWORD` environment variable; in Development it is `Admin123!`. Without the variable the account stays locked.
+The demo password for the fictional accounts is shown on the demo login page. The `hr@` password comes from the `HR_SEED_PASSWORD` environment variable; in Development it is `Admin123!`. Without the variable the account stays locked.
 
 Try this flow: sign in as the employee and request leave, as the manager approve it, as HR give the second approval. Then as the payroll officer create a run, as HR review it, as finance approve it, as top management finalize it, and as payroll mark it paid and download the bank file.
 
