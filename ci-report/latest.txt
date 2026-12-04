@@ -1,0 +1,30 @@
+run 47427048539 sha d0b6fa67722c91798a6769e4d0064ae3f48523bd
+FAILED PeopleHub.Tests.Architecture.DomainEventTests.UnrelatedChangeRaisesNothing
+Assert.Empty() Failure: Collection was not empty
+Collection: [EmployeeLedgerUpserted { TenantId = 1, EmployeeId = 1 }]
+   at PeopleHub.Tests.Architecture.DomainEventTests.UnrelatedChangeRaisesNothing() in /home/runner/work/peoplehub/peoplehub/tests/PeopleHub.Tests/Architecture/DomainEventTests.cs:line 37
+--- End of stack trace from previous location ---
+---
+FAILED PeopleHub.Tests.TransactionBoundaryTests.MultiSaveServiceMethodsAreAtomic
+Assert.Empty() Failure: Collection was not empty
+Collection: ["LedgerHubService.cs:PostPayrollRunAsync"]
+   at PeopleHub.Tests.TransactionBoundaryTests.MultiSaveServiceMethodsAreAtomic() in /home/runner/work/peoplehub/peoplehub/tests/PeopleHub.Tests/TransactionBoundaryTests.cs:line 42
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+---
+FAILED PeopleHub.Tests.ModuleCompositionTests.EachModuleExtensionRegistersOnlyItsOwnModulesServices
+Operations: PeopleHub.Application.Common.ILedgerHttp; Operations: PeopleHub.Application.Common.Events.IDomainEventHandler`1[[PeopleHub.Application.Common.Events.EmployeeLedgerUpserted, PeopleHub.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]; Operations: PeopleHub.Application.Common.Events.IDomainEventHandler`1[[PeopleHub.Application.Common.Events.EmployeeStatusChanged, PeopleHub.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]; Operations: PeopleHub.Application.Common.Events.IDomainEventHandler`1[[PeopleHub.Application.Common.Events.PayrollFinalized, PeopleHub.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]
+   at PeopleHub.Tests.ModuleCompositionTests.EachModuleExtensionRegistersOnlyItsOwnModulesServices() in /home/runner/work/peoplehub/peoplehub/tests/PeopleHub.Tests/ModuleCompositionTests.cs:line 21
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.RuntimeMethodHandle.InvokeMethod(ObjectHandleOnStack target, Void** arguments, ObjectHandleOnStack sig, BOOL isConstructor, ObjectHandleOnStack result)
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+---
+FAILED PeopleHub.Tests.Architecture.DomainEventTests.StatusChangeRaisesEventAfterSaveOnly
+Assert.Single() Failure: The collection contained 2 items
+Collection: [EmployeeStatusChanged { TenantId = 1, EmployeeId = 1, From = Active, To = Suspended }, EmployeeLedgerUpserted { TenantId = 1, EmployeeId = 1 }]
+   at PeopleHub.Tests.Architecture.DomainEventTests.StatusChangeRaisesEventAfterSaveOnly() in /home/runner/work/peoplehub/peoplehub/tests/PeopleHub.Tests/Architecture/DomainEventTests.cs:line 30
+--- End of stack trace from previous location ---
+---
