@@ -11,7 +11,7 @@ namespace PeopleHub.Application.Modules.Requests;
 /// <summary>Approval cycles: which steps each request kind goes through and who may act on each step.</summary>
 public class WorkflowService(IRepository repo, ICurrentUser me, AuditService audit)
 {
-    public static readonly string[] Kinds = ["Leave", "Overtime", "Correction", "Advance"];
+    public static readonly string[] Kinds = ["Leave", "Overtime", "Correction", "Advance", "Mission"];
 
     public async Task<List<WorkflowDefinition>> ListAsync()
     {
@@ -114,7 +114,7 @@ public class WorkflowService(IRepository repo, ICurrentUser me, AuditService aud
     }
     public record Issue(string Kind, int Order, string Code);
     /// <summary>Largest request size each kind can have (leave days, overtime hours). A step whose threshold is above it can never apply. Advance and correction have no fixed maximum.</summary>
-    public static readonly Dictionary<string, decimal> MaxSize = new() { ["Leave"] = 366, ["Overtime"] = 24 };
+    public static readonly Dictionary<string, decimal> MaxSize = new() { ["Leave"] = 366, ["Overtime"] = 24, ["Mission"] = 366 };
     /// <summary>US-PH3-009 whole-definition validation: role steps naming a role that does not exist or that no active user holds (missing approver), steps no request can reach (threshold above the kind's maximum), and kinds with no steps. Read only.</summary>
     public static List<Issue> Validate(IEnumerable<WorkflowDefinition> defs, ISet<string> knownRoles, IEnumerable<(string RoleList, bool Active)> users)
     {

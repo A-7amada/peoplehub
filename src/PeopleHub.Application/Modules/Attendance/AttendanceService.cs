@@ -8,14 +8,14 @@ using PeopleHub.Application.Modules.Requests;
 namespace PeopleHub.Application.Modules.Attendance;
 
 public record AttendanceSummary(int WorkingDays, int PresentDays, int LateCount, int LateMinutes, int AbsentDays,
-    int ExcusedAbsences, int LeaveDays, decimal UnpaidLeaveDays, decimal OvertimeHours, decimal OvertimeWeightedHours)
+    int ExcusedAbsences, int LeaveDays, decimal UnpaidLeaveDays, decimal OvertimeHours, decimal OvertimeWeightedHours, decimal MissionDays = 0m, decimal MissionHalfAbsent = 0m)
 {
-    /// <summary>Days deducted from pay: unexcused absences plus unpaid leave.</summary>
-    public decimal DeductibleDays => AbsentDays + UnpaidLeaveDays;
+    /// <summary>Days deducted from pay: unexcused absences, unpaid leave, and the unworked half of a half-day mission. Whole mission days are never deducted (MIS-003/004).</summary>
+    public decimal DeductibleDays => AbsentDays + UnpaidLeaveDays + MissionHalfAbsent;
 }
 
-public record DayRow(DateTime Date, bool IsWorkingDay, string? HolidayName, string? HolidayNameAr, AttendanceRecord? Record, LeaveRequest? Leave, bool IsAbsent);
-public record DailyRow(Employee Employee, AttendanceRecord? Record, bool OnLeave);
+public record DayRow(DateTime Date, bool IsWorkingDay, string? HolidayName, string? HolidayNameAr, AttendanceRecord? Record, LeaveRequest? Leave, bool IsAbsent, MissionRequest? Mission = null);
+public record DailyRow(Employee Employee, AttendanceRecord? Record, bool OnLeave, bool OnMission = false);
 
 public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser me, AuditService audit, NotificationService notify, AppClock clock, WorkflowService flows)
 {
@@ -148,12 +148,13 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
             && (ids == null || ids.Contains(e.Id)) && (departmentId == null || e.DepartmentId == departmentId)).OrderBy(e => e.Code));
         var recs = (await repo.ToListAsync(repo.Query<AttendanceRecord>().Where(r => r.Date == date.Date))).ToDictionary(r => r.EmployeeId);
         var leaves = await repo.ToListAsync(repo.Query<LeaveRequest>().Where(l => l.Status == RequestStatus.Approved && l.StartDate <= date && l.EndDate >= date));
+        var missions = (await repo.ToListAsync(repo.Query<MissionRequest>().Where(m => m.Status == RequestStatus.Approved && m.StartDate <= date && m.EndDate >= date))).Select(m => m.EmployeeId).ToHashSet();
         return emps.Select(e =>
         {
             var visible=new Employee{Id=e.Id,Code=e.Code,FullName=e.FullName,FullNameAr=e.FullNameAr,DepartmentId=e.DepartmentId,Department=e.Department==null?null:new Department{Id=e.Department.Id,Name=e.Department.Name,NameAr=e.Department.NameAr}};
             var r=recs.GetValueOrDefault(e.Id);
             var record=VisibleRecord(r);
-            return new DailyRow(visible,record,leaves.Any(l=>l.EmployeeId==e.Id));
+            return new DailyRow(visible,record,leaves.Any(l=>l.EmployeeId==e.Id),missions.Contains(e.Id));
         }).ToList();
     }
 
@@ -166,6 +167,7 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
         var holidays = await repo.ToListAsync(repo.Query<Holiday>().Where(h => h.Date >= first && h.Date <= last));
         var recs = (await repo.ToListAsync(repo.Query<AttendanceRecord>().Where(r => r.EmployeeId == employeeId && r.Date >= first && r.Date <= last))).ToDictionary(r => r.Date);
         var leaves = await repo.ToListAsync(repo.Query<LeaveRequest>().Where(l => l.EmployeeId == employeeId && l.Status == RequestStatus.Approved && l.StartDate <= last && l.EndDate >= first));
+        var missions = await repo.ToListAsync(repo.Query<MissionRequest>().Where(m => m.EmployeeId == employeeId && m.Status == RequestStatus.Approved && m.StartDate <= last && m.EndDate >= first));
         var emp = await repo.FirstOrDefaultAsync(repo.Query<Employee>().Where(e => e.Id == employeeId));
         var assignments=await repo.ToListAsync(repo.Query<EmployeeAssignment>().Where(x=>x.EmployeeId==employeeId));
         var today = clock.Today;
@@ -176,14 +178,15 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
             var working = !AttendanceCalculator.IsWeekend(d) && h == null && emp != null && d >= emp.HireDate.Date;
             recs.TryGetValue(d, out var rec);
             var leave = leaves.FirstOrDefault(l => l.StartDate <= d && l.EndDate >= d);
-            var absent = working && (leave == null || leave.Days < 1) && d < today && (rec == null || rec.Status == AttendanceStatus.Absent);
+            var mission = missions.FirstOrDefault(m => m.StartDate <= d && m.EndDate >= d);
+            var absent = working && (leave == null || leave.Days < 1) && (mission == null || mission.PartOfDay != null) && d < today && (rec == null || rec.Status == AttendanceStatus.Absent);
             // Attendance visibility does not grant access to private leave types or medical evidence.
             LeaveRequest? visibleLeave = leave == null ? null : new LeaveRequest
             {
                 Id=leave.Id,EmployeeId=leave.EmployeeId,StartDate=leave.StartDate,EndDate=leave.EndDate,Days=leave.Days,Status=leave.Status,
                 LeaveType=new LeaveType { Name=me.EmployeeId==employeeId||me.Can(Perm.LeaveEvidence)?leave.LeaveType?.Name??"":"Private leave", NameAr=me.EmployeeId==employeeId||me.Can(Perm.LeaveEvidence)?leave.LeaveType?.NameAr??"":"إجازة خاصة" }
             };
-            rows.Add(new DayRow(d, working, h?.Name, h?.NameAr, VisibleRecord(rec), visibleLeave, absent));
+            rows.Add(new DayRow(d, working, h?.Name, h?.NameAr, VisibleRecord(rec), visibleLeave, absent, working ? mission : null));
         }
         return rows;
     }
@@ -200,6 +203,8 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
         var assignments=await repo.ToListAsync(repo.Query<EmployeeAssignment>().Where(x=>ids.Contains(x.EmployeeId)));
         var recs = (await repo.ToListAsync(repo.Query<AttendanceRecord>().Where(r => r.Date >= first && r.Date <= last && ids.Contains(r.EmployeeId)))).ToLookup(r => r.EmployeeId);
         var leaves = (await repo.ToListAsync(repo.Query<LeaveRequest>().Where(l => l.Status == RequestStatus.Approved && l.StartDate <= last && l.EndDate >= first && ids.Contains(l.EmployeeId)))).ToLookup(l => l.EmployeeId);
+        var missions = (await repo.ToListAsync(repo.Query<MissionRequest>().Where(m => m.Status == RequestStatus.Approved && m.StartDate <= last && m.EndDate >= first && ids.Contains(m.EmployeeId)))).ToLookup(m => m.EmployeeId);
+        var missionRules = MissionService.ParseRules(await repo.ToListAsync(repo.Query<AppSetting>().Where(x => x.Key.StartsWith("Mission."))));
         var ots = (await repo.ToListAsync(repo.Query<OvertimeRequest>().Where(o => o.Status == RequestStatus.Approved && o.Date >= first && o.Date <= last && ids.Contains(o.EmployeeId)))).ToLookup(o => o.EmployeeId);
 
         var result = new Dictionary<int, AttendanceSummary>();
@@ -207,7 +212,7 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
         foreach (var e in employees)
         {
             var byDate = recs[e.Id].ToDictionary(r => r.Date.Date);
-            int working = 0, present = 0, lateCount = 0, lateMin = 0, absent = 0, excused = 0, leaveDays = 0; decimal unpaid = 0;
+            int working = 0, present = 0, lateCount = 0, lateMin = 0, absent = 0, excused = 0, leaveDays = 0; decimal unpaid = 0, missionDays = 0, missionHalfAbsent = 0;
             for (var d = first; d <= last; d = d.AddDays(1))
             {
                 if (AttendanceCalculator.IsWeekend(d) || holidays.Any(h=>h.Date.Date==d && HolidayCalendar.Applies(h,e,d,assignments)) || d < e.HireDate.Date) continue;
@@ -215,6 +220,17 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
                 var lv = leaves[e.Id].FirstOrDefault(l => l.StartDate <= d && l.EndDate >= d);
                 if (lv != null) { leaveDays++; if (lv.LeaveType is { IsPaid: false }) unpaid += lv.PartOfDay != null || lv.Hours != null ? lv.Days : 1m; continue; }
                 byDate.TryGetValue(d, out var r);
+                var ms = missions[e.Id].FirstOrDefault(m => m.StartDate <= d && m.EndDate >= d);
+                if (ms is { PartOfDay: null }) { missionDays++; present++; continue; } // MIS-003: present, never absent or late; any real punches are kept on the record
+                if (ms != null)
+                {
+                    // half-day mission: the other half follows the normal rules (a half day unworked and unexcused is deducted)
+                    missionDays += 0.5m;
+                    if (r != null && r.Status != AttendanceStatus.Absent) { present++; if (r.LateMinutes > 0) { lateCount++; lateMin += r.LateMinutes; } }
+                    else if (r is { IsExcused: true }) excused++;
+                    else if (d < today) missionHalfAbsent += 0.5m;
+                    continue;
+                }
                 if (r != null && r.Status != AttendanceStatus.Absent) { present++; if (r.LateMinutes > 0) { lateCount++; lateMin += r.LateMinutes; } }
                 else if (r is { IsExcused: true }) excused++;
                 else if (d < today) absent++;
@@ -222,9 +238,10 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
             if (!otModes.TryGetValue(e.EmploymentType, out var otMode)) otModes[e.EmploymentType] = otMode = (await OvertimeRulesAsync(e.EmploymentType)).Mode;
             // Mode Both: pay at most the overtime the attendance record shows (evidence), never more than approved.
             decimal Paid(OvertimeRequest o) => otMode != OvertimeMode.Both ? o.Hours : Math.Min(o.Hours, byDate.TryGetValue(o.Date.Date, out var rr) ? Math.Round(rr.OvertimeMinutes / 60m, 2) : 0m);
-            var otHours = ots[e.Id].Sum(Paid);
-            var otWeighted = ots[e.Id].Sum(o => Paid(o) * o.Multiplier);
-            result[e.Id] = new AttendanceSummary(working, present, lateCount, lateMin, absent, excused, leaveDays, unpaid, otHours, otWeighted);
+            var otList = missionRules.CountsAsOvertime ? ots[e.Id].ToList() : ots[e.Id].Where(o => !missions[e.Id].Any(m => m.StartDate <= o.Date.Date && m.EndDate >= o.Date.Date)).ToList(); // MIS-004: no overtime on mission days unless the setting is on
+            var otHours = otList.Sum(Paid);
+            var otWeighted = otList.Sum(o => Paid(o) * o.Multiplier);
+            result[e.Id] = new AttendanceSummary(working, present, lateCount, lateMin, absent, excused, leaveDays, unpaid, otHours, otWeighted, missionDays, missionHalfAbsent);
         }
         return result;
     }

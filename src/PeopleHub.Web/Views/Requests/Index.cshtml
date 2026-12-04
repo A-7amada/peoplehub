@@ -4,7 +4,7 @@
 <div class="page-head"><div><h1>@T["nav.requests"]</h1><div class="sub">@T["req.sub"]</div></div><div class="actions"><a class="btn" href="/Requests/Advances">@Ui.Icon("wallet", 16) @T["req.advances"]</a></div></div>
 <div class="card"><div class="filters">
  <div class="seg"><a class="@(scope == "mine" ? "on" : "")" href="?scope=mine">@T["req.mine"]</a><a class="@(scope == "inbox" ? "on" : "")" href="?scope=inbox">@T["req.inbox"] @(inbox > 0 ? $"({inbox})" : "")</a><a class="@(scope == "all" ? "on" : "")" href="?scope=all">@T["req.all"]</a></div>
- <div class="seg">@foreach (var k in new[] { "", "Leave", "Overtime", "Correction", "Advance" }) { <a class="@((kind ?? "") == k ? "on" : "")" href="?scope=@scope&kind=@k">@(k == "" ? T["common.all"] : T["req.kind." + k])</a> }</div></div>
+ <div class="seg">@foreach (var k in new[] { "", "Leave", "Overtime", "Correction", "Advance", "Mission" }) { <a class="@((kind ?? "") == k ? "on" : "")" href="?scope=@scope&kind=@k">@(k == "" ? T["common.all"] : T["req.kind." + k])</a> }</div></div>
 <partial name="_ReqTable" model="Model" /></div>
 <div class="grid g2 mt18">
  <div class="card"><div class="card-h"><h2>@T["att.requestOvertime"]</h2></div><div class="card-b"><form method="post" action="/Attendance/Overtime" asp-antiforgery="true" class="form-grid">

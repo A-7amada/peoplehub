@@ -108,6 +108,10 @@ A `Dockerfile` is included (used for the Render free tier). Set `HR_SEED_PASSWOR
 - Email goes to an outbox and is sent only if SMTP is configured. 2FA is TOTP. No SSO, SMS, mobile app or GPS attendance.
 - Uploaded attachments (2 MB, PDF/JPG/PNG) are stored in the demo database, which persists only when durable storage is configured. PDF export uses the browser print dialog. No external integrations. See BRD.md sections 4B and 4C for an honest benchmark against ZenHR and Odoo.
 
+## Missions (employee business trips)
+
+Employees request a mission (dates, destination, purpose, optional half-day) under Attendance > Missions. It goes manager then HR. An approved mission counts as present in attendance and payroll (no absence deduction, never late). HR can enter missions retroactively with a reason and audit trail. Settings: `Mission.AllowancePerDay` (default 0), `Mission.AllowRetroactiveByHr`, `Mission.AllowHalfDay`, `Mission.CountsAsOvertime` (default off). Stories and test cases: [docs/STORIES-MISSIONS.md](docs/STORIES-MISSIONS.md).
+
 ## Documentation
 
 Index: [BRD v3](docs/BRD-v3.md), [roadmap phases](docs/ROADMAP-PHASES.md), [gap analysis](docs/roadmap-drafts/GAP-ANALYSIS.md), [traceability](docs/TRACEABILITY.md), [architecture blueprint](docs/architecture/BLUEPRINT.md), [ADR index](docs/architecture/adr/README.md), [operations](OPERATIONS.md), [regression](REGRESSION.md).

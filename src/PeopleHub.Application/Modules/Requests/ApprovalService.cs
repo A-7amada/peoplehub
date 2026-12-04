@@ -18,7 +18,7 @@ public record AdvanceRow(int Id,int EmployeeId,Employee Employee,decimal Amount,
 
 public partial class ApprovalService(IRepository repo, AccessScope scope, ICurrentUser me, AuditService audit, NotificationService notify, AppClock clock, WorkflowService flows, DelegationService delegations)
 {
-    public static readonly string[] Kinds = ["Leave", "Overtime", "Correction", "Advance"];
+    public static readonly string[] Kinds = ["Leave", "Overtime", "Correction", "Advance", "Mission"];
 
     private List<(int FromEmployeeId, string[] Roles)>? _deleg;
     private List<ApprovalAssignment> _assignments=[];
@@ -26,7 +26,7 @@ public partial class ApprovalService(IRepository repo, AccessScope scope, ICurre
     private List<AppUser> _users=[];private List<Employee> _employees=[];private List<ApprovalVote> _votes=[];
     private async Task EnsureDelegationsAsync(){_users=await repo.ToListAsync(repo.Query<AppUser>());_employees=await repo.ToListAsync(repo.Query<Employee>());_votes=await repo.ToListAsync(repo.Query<ApprovalVote>());_deleg=await delegations.ActiveToMeAsync();_assignments=await repo.ToListAsync(repo.Query<ApprovalAssignment>());var working=(await repo.ToListAsync(repo.Query<Employee>())).Where(e=>e.IsWorking).Select(e=>e.Id).ToHashSet();_activeUsers=(await repo.ToListAsync(repo.Query<AppUser>().Where(u=>u.IsActive))).Where(u=>u.EmployeeId==null||working.Contains(u.EmployeeId.Value)).Select(u=>u.Id).ToHashSet();}
     private ApprovalAssignment? Assigned(Approvable a)=>_assignments.Where(x=>x.Kind==KindOf(a)&&x.RequestId==a.Id&&x.StageIndex==a.StageIndex&&x.ParticipantEmployeeId==null).OrderByDescending(x=>x.Id).FirstOrDefault();
-    private static string KindOf(Approvable a)=>a switch{LeaveRequest=>"Leave",OvertimeRequest=>"Overtime",AttendanceCorrection=>"Correction",AdvanceRequest=>"Advance",_=>""};
+    private static string KindOf(Approvable a)=>a switch{LeaveRequest=>"Leave",OvertimeRequest=>"Overtime",AttendanceCorrection=>"Correction",AdvanceRequest=>"Advance",MissionRequest=>"Mission",_=>""};
 
     private int? GroupSeat(Approvable a)=>_users.FirstOrDefault(u=>u.Id==me.UserId&&u.EmployeeId==me.EmployeeId) is {} user?ApprovalGroups.SeatFor(KindOf(a),a,user,(_deleg??[]).Select(d=>d.FromEmployeeId),_votes,_assignments,_users,_employees):null;
 
@@ -62,6 +62,8 @@ public partial class ApprovalService(IRepository repo, AccessScope scope, ICurre
         if (kind is null or "Correction")
             items.AddRange((await repo.ToListAsync(repo.Query<AttendanceCorrection>())).Where(Vis).Select(c => ("Correction", (Approvable)c, "", "",
                 $"{c.Date:yyyy-MM-dd} · {c.OldCheckIn:HH:mm}-{c.OldCheckOut:HH:mm} → {c.NewCheckIn:HH:mm}-{c.NewCheckOut:HH:mm} · {c.Reason}")));
+        if (kind is null or "Mission")
+            items.AddRange((await repo.ToListAsync(repo.Query<MissionRequest>())).Where(Vis).Select(m => ("Mission", (Approvable)m, "", "", $"{m.StartDate:yyyy-MM-dd} → {m.EndDate:yyyy-MM-dd} · {m.Days}{(m.PartOfDay != null ? " " + m.PartOfDay : "")} · {m.Destination} · {m.Purpose}")));
         if (kind is null or "Advance")
             items.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>())).Where(Vis).Select(a => ("Advance", (Approvable)a, "", "", $"{a.Amount:N0} / {a.Installments}")));
 
@@ -85,6 +87,7 @@ public partial class ApprovalService(IRepository repo, AccessScope scope, ICurre
         "Overtime" => await repo.FirstOrDefaultAsync(repo.Query<OvertimeRequest>().Where(x => x.Id == id)),
         "Correction" => await repo.FirstOrDefaultAsync(repo.Query<AttendanceCorrection>().Where(x => x.Id == id)),
         "Advance" => await repo.FirstOrDefaultAsync(repo.Query<AdvanceRequest>().Where(x => x.Id == id)),
+        "Mission" => await repo.FirstOrDefaultAsync(repo.Query<MissionRequest>().Where(x => x.Id == id)),
         _ => null
     }) ?? throw new DomainException("err.notFound");
 

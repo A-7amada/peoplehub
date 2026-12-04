@@ -60,6 +60,7 @@ static class HrEntityMapping
         // Approvable is an unmapped base: each request type gets its own table.
         b.Entity<LeaveRequest>(e => { e.Navigation(x => x.Employee).AutoInclude(); e.Navigation(x => x.LeaveType).AutoInclude(); });
         b.Entity<OvertimeRequest>().Navigation(x => x.Employee).AutoInclude();
+        b.Entity<MissionRequest>(e => { e.Navigation(x => x.Employee).AutoInclude(); e.HasIndex(x => new { x.EmployeeId, x.StartDate }); e.Property(x => x.Days).HasPrecision(18, 4); });
         b.Entity<AttendanceCorrection>().Navigation(x => x.Employee).AutoInclude();
         b.Entity<AdvanceRequest>().Navigation(x => x.Employee).AutoInclude();
         b.Entity<AttendanceRecord>().HasIndex(x => new { x.EmployeeId, x.Date }).IsUnique();
@@ -78,6 +79,7 @@ static class HrEntityMapping
         b.Entity<Feedback360>().HasIndex(x => new { x.AppraisalId, x.ReviewerEmployeeId }).IsUnique();
         b.Entity<PayrollLine>().HasIndex(x => new { x.RunId, x.EmployeeId }).IsUnique();
         b.Entity<PayrollLine>().Property(x => x.AbsentDays).HasPrecision(18, 4);
+        b.Entity<PayrollLine>().Property(x => x.MissionDays).HasPrecision(18, 4);
         b.Entity<PasswordReset>().HasIndex(x => x.Token).IsUnique();
         b.Entity<ScheduledJobState>().HasIndex(x => x.Name).IsUnique();
         

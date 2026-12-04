@@ -1,0 +1,59 @@
+@using PeopleHub.Application.Modules.Requests
+@using PeopleHub.Application.Modules.Attendance
+@model List<RequestRow>
+@{ Func<string, string, string> X = (en, a) => T.IsAr ? a : en;
+  ViewData["Title"] = X("Missions", "المأموريات");
+  var rules = (MissionRules)ViewBag.Rules; DateTime today = ViewBag.Today; bool mgr = ViewBag.Manager;
+  var rows = (List<MissionRow>)ViewBag.Rows;
+  var f = ((int? Emp, int? Dept, DateTime? From, DateTime? To, RequestStatus? Status))ViewBag.Filter;
+  string St(RequestStatus s) => s switch { RequestStatus.Pending => X("Pending","معلق"), RequestStatus.Approved => X("Approved","معتمد"), RequestStatus.Rejected => X("Rejected","مرفوض"), _ => X("Cancelled","ملغي") };
+}
+<div class="page-head"><div><h1>@X("Missions", "المأموريات")</h1><div class="sub">@X("An approved mission counts as a present working day: no absence and no salary deduction.", "المأمورية المعتمدة تُحسب يوم حضور: بدون غياب وبدون خصم من الراتب.")</div></div>
+ <div class="actions"><a class="btn" href="/Missions/Export?format=xlsx&employeeId=@f.Emp&departmentId=@f.Dept&from=@f.From?.ToString("yyyy-MM-dd")&to=@f.To?.ToString("yyyy-MM-dd")&status=@f.Status">Excel</a><a class="btn" href="/Missions/Export?format=csv&employeeId=@f.Emp&departmentId=@f.Dept&from=@f.From?.ToString("yyyy-MM-dd")&to=@f.To?.ToString("yyyy-MM-dd")&status=@f.Status">CSV</a><button class="btn" onclick="window.print()" type="button">PDF</button></div></div>
+<div class="grid g-main">
+<div>
+@if (Me.EmployeeId != null) {
+<div class="card mb"><div class="card-h"><h2>@X("My missions", "مأمورياتي")</h2></div>
+ <partial name="_ReqTable" model="Model" />
+</div> }
+<div class="card"><div class="card-h"><h2>@X("Missions", "المأموريات")</h2></div><div class="card-b">
+<form method="get" class="form-grid mb"><div class="field"><label>@X("From","من")</label><input type="date" name="from" value="@f.From?.ToString("yyyy-MM-dd")"></div><div class="field"><label>@X("To","إلى")</label><input type="date" name="to" value="@f.To?.ToString("yyyy-MM-dd")"></div>
+@if (mgr) { var depts = (List<Department>)ViewBag.Depts; var emps = (List<Employee>)ViewBag.Emps;
+ <div class="field"><label>@X("Department","الإدارة")</label><select name="departmentId"><option value="">@X("All","الكل")</option>@foreach (var d in depts) { <option value="@d.Id" selected="@(f.Dept == d.Id)">@T.Name(d.Name, d.NameAr)</option> }</select></div>
+ <div class="field"><label>@X("Employee","الموظف")</label><select name="employeeId"><option value="">@X("All","الكل")</option>@foreach (var e in emps) { <option value="@e.Id" selected="@(f.Emp == e.Id)">@e.Code · @T.Name(e.FullName, e.FullNameAr)</option> }</select></div> }
+ <div class="field"><label>@X("Status","الحالة")</label><select name="status"><option value="">@X("All","الكل")</option>@foreach (var s in Enum.GetValues<RequestStatus>()) { <option value="@((int)s)" selected="@(f.Status == s)">@St(s)</option> }</select></div>
+ <div class="field"><label>&nbsp;</label><button class="btn">@X("Filter","تصفية")</button></div></form>
+@if (rows.Count == 0) { <div class="empty">@T["common.none"]</div> } else {
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Employee","الموظف")</th><th>@X("From","من")</th><th>@X("To","إلى")</th><th>@X("Days","الأيام")</th><th>@X("Destination","الوجهة")</th><th>@X("Purpose","الغرض")</th><th>@X("Status","الحالة")</th><th></th></tr></thead><tbody>
+@foreach (var r in rows) { var m = r.Mission; <tr><td>@r.Employee.Code · @T.Name(r.Employee.FullName, r.Employee.FullNameAr)</td><td class="num">@m.StartDate.ToString("yyyy-MM-dd")</td><td class="num">@m.EndDate.ToString("yyyy-MM-dd")</td><td class="num">@m.Days.ToString("0.#")@(m.PartOfDay != null ? " " + m.PartOfDay : "")</td><td>@m.Destination</td><td>@m.Purpose</td><td>@St(m.Status)@(m.Retroactive ? " · " + X("retroactive","بأثر رجعي") : "")</td>
+ <td>@if (mgr && m.Status == RequestStatus.Approved) { <form method="post" action="/Missions/CancelApproved" asp-antiforgery="true" class="inline"><input type="hidden" name="id" value="@m.Id"><input type="text" name="reason" placeholder="@X("Reason","السبب")" required><button class="btn">@X("Cancel","إلغاء")</button></form> }</td></tr> }
+</tbody></table></div> }
+</div></div>
+</div>
+<div style="align-self:start">
+@if (Me.EmployeeId != null) {
+<div class="card mb"><div class="card-h"><h2>@X("Request a mission", "طلب مأمورية")</h2></div><div class="card-b"><form method="post" action="/Missions/Request" asp-antiforgery="true" enctype="multipart/form-data">
+ <div class="form-grid"><div class="field"><label>@T["common.from"]</label><input type="date" name="start" value="@today.AddDays(1).ToString("yyyy-MM-dd")" required></div><div class="field"><label>@T["common.to"]</label><input type="date" name="end" value="@today.AddDays(1).ToString("yyyy-MM-dd")" required></div></div>
+ <div class="field"><label>@X("Destination","الوجهة")</label><input type="text" name="destination" maxlength="200" required></div>
+ <div class="field"><label>@X("Purpose","الغرض")</label><input type="text" name="purpose" maxlength="2000" required></div>
+ @if (rules.AllowHalfDay) { <div class="field"><label>@X("Part of day","جزء من اليوم")</label><select name="part"><option value="">@X("Whole days","أيام كاملة")</option><option value="AM">@X("Half day (morning)","نصف يوم (صباحا)")</option><option value="PM">@X("Half day (afternoon)","نصف يوم (مساء)")</option></select></div> }
+ <div class="field"><label>@T["leave.document"]</label><input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png"></div>
+ <button class="btn btn-primary">@T["common.submit"]</button><p class="muted small">@X("Goes to your manager, then HR.", "تذهب لمديرك المباشر ثم للموارد البشرية.")</p></form></div></div> }
+@if (mgr) {
+<div class="card mb"><div class="card-h"><h2>@X("HR entry (also after the fact)", "إدخال من الموارد البشرية (ويشمل بأثر رجعي)")</h2></div><div class="card-b"><form method="post" action="/Missions/HrEnter" asp-antiforgery="true">
+ <div class="field"><label>@X("Employee","الموظف")</label><select name="employeeId" required>@foreach (var e in (List<Employee>)ViewBag.Emps) { <option value="@e.Id">@e.Code · @T.Name(e.FullName, e.FullNameAr)</option> }</select></div>
+ <div class="form-grid"><div class="field"><label>@T["common.from"]</label><input type="date" name="start" required></div><div class="field"><label>@T["common.to"]</label><input type="date" name="end" required></div></div>
+ <div class="field"><label>@X("Destination","الوجهة")</label><input type="text" name="destination" maxlength="200" required></div>
+ <div class="field"><label>@X("Purpose","الغرض")</label><input type="text" name="purpose" maxlength="2000" required></div>
+ @if (rules.AllowHalfDay) { <div class="field"><label>@X("Part of day","جزء من اليوم")</label><select name="part"><option value="">@X("Whole days","أيام كاملة")</option><option value="AM">AM</option><option value="PM">PM</option></select></div> }
+ <div class="field"><label>@X("Reason for the entry (audited)","سبب الإدخال (يُسجل في التدقيق)")</label><input type="text" name="reason" required></div>
+ <button class="btn btn-primary">@X("Save as approved","حفظ كمعتمدة")</button>
+ <p class="muted small">@X("Blocked when the attendance period is locked or payroll for that month is finalized.", "غير متاح إذا كانت فترة الحضور مغلقة أو مرتبات الشهر معتمدة نهائيا.")</p></form></div></div>
+<div class="card"><div class="card-h"><h2>@X("Mission settings", "إعدادات المأموريات")</h2></div><div class="card-b"><form method="post" action="/Missions/Settings" asp-antiforgery="true">
+ <div class="field"><label>@X("Allowance per mission day (0 = off)","بدل المأمورية لليوم (0 = معطل)")</label><input type="number" name="allowancePerDay" min="0" step="0.01" value="@rules.AllowancePerDay.ToString(System.Globalization.CultureInfo.InvariantCulture)" dir="ltr"></div>
+ <label class="check"><input type="hidden" name="allowRetroactive" value="false"><input type="checkbox" name="allowRetroactive" value="true" @(rules.AllowRetroactiveByHr ? "checked" : "")> @X("HR may enter past missions","السماح للموارد البشرية بإدخال مأموريات سابقة")</label>
+ <label class="check"><input type="hidden" name="allowHalfDay" value="false"><input type="checkbox" name="allowHalfDay" value="true" @(rules.AllowHalfDay ? "checked" : "")> @X("Allow half-day missions","السماح بمأموريات نصف يوم")</label>
+ <label class="check"><input type="hidden" name="countsAsOvertime" value="false"><input type="checkbox" name="countsAsOvertime" value="true" @(rules.CountsAsOvertime ? "checked" : "")> @X("Mission days can earn overtime","السماح بالوقت الإضافي في أيام المأمورية")</label>
+ <button class="btn">@T["common.save"]</button><p class="muted small">@X("The approval cycle (manager, then HR) is edited in the workflow settings.","مسار الموافقة (المدير ثم الموارد البشرية) يُعدل من إعدادات المسارات.")</p></form></div></div> }
+</div>
+</div>

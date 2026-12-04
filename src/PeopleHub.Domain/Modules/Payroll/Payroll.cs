@@ -149,11 +149,15 @@ public class PayrollLine
     public decimal AbsentDays { get; set; }
     public int LateMinutes { get; set; }
     public decimal OvertimeHours { get; set; }
+    /// <summary>MIS-004: approved mission working days of the month (snapshot, informational: they are never absent days).</summary>
+    public decimal MissionDays { get; set; }
+    /// <summary>MIS-004: mission allowance (days x daily allowance, included in Gross and so taxed like other earnings). 0 when the setting is off.</summary>
+    public decimal MissionAllowance { get; set; }
     public string? AdjustmentNote { get; set; }
 }
 
 public record PayrollInput(decimal Basic, decimal Allowances, decimal OvertimeValueBase, decimal Bonus, decimal AbsentDays,
-    int LateMinutes, decimal OvertimeWeightedHours, decimal AdvanceInstallment, decimal OtherDeduction);
+    int LateMinutes, decimal OvertimeWeightedHours, decimal AdvanceInstallment, decimal OtherDeduction, decimal MissionDays = 0m, decimal MissionAllowance = 0m);
 
 /// <summary>Payroll rules using the 2026 Egyptian parameters as published by Deloitte, PwC and Law 91/2005 as amended. A demo: verify with a specialist before real use.</summary>
 public static class PayrollCalculator
@@ -211,7 +215,9 @@ public static class PayrollCalculator
         l.Allowances = Round(i.Allowances);
         l.Overtime = Round(i.OvertimeWeightedHours * hourly);
         l.Bonus = Round(i.Bonus);
-        l.Gross = l.Basic + l.Allowances + l.Overtime + l.Bonus;
+        l.MissionDays = i.MissionDays;
+        l.MissionAllowance = Round(i.MissionAllowance);
+        l.Gross = l.Basic + l.Allowances + l.Overtime + l.Bonus + l.MissionAllowance;
         l.AbsentDays = i.AbsentDays;
         l.LateMinutes = i.LateMinutes;
         l.AbsenceDeduction = Round(i.AbsentDays * daily);

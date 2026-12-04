@@ -89,6 +89,7 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
             }
         }
         var summaries = await attendance.SummariesAsync(emps, run.Year, run.Month);
+        var missionAllowance = (await repo.ToListAsync(repo.Query<AppSetting>().Where(x => x.Key.StartsWith("Mission.")))) is var mrows ? MissionService.ParseRules(mrows).AllowancePerDay : 0m;
         var comps = await repo.ToListAsync(repo.Query<EmployeeSalaryComponent>());
         var advances = await repo.ToListAsync(repo.Query<AdvanceRequest>().Where(a => a.Status == RequestStatus.Approved));
         foreach (var e in emps)
@@ -103,7 +104,7 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
             if (factor != 1m) allowances = PayrollCalculator.Round(allowances * factor);
             manual.TryGetValue(e.Id, out var m);
             var line = new PayrollLine { RunId = run.Id, EmployeeId = e.Id, Employee = e, OvertimeHours = s.OvertimeWeightedHours, AdjustmentNote = m.Note, EmployeeCodeSnapshot=e.Code,EmployeeNameSnapshot=e.FullName,EmployeeNameArSnapshot=e.FullNameAr,DepartmentSnapshot=e.Department?.Name ?? "",DepartmentArSnapshot=e.Department?.NameAr ?? "",CostCenterSnapshot=e.Department?.CostCenter ?? "",BankSnapshot=e.BankName,IbanSnapshot=e.Iban,FixedDeduction=fixedDed };
-            PayrollCalculator.Apply(line, new PayrollInput(basic, allowances, 0, m.Bonus, s.DeductibleDays, s.LateMinutes, s.OvertimeWeightedHours, inst, fixedDed + m.Other), PayrollCalculator.PackFor(run.Year, run.Month));
+            PayrollCalculator.Apply(line, new PayrollInput(basic, allowances, 0, m.Bonus, s.DeductibleDays, s.LateMinutes, s.OvertimeWeightedHours, inst, fixedDed + m.Other, s.MissionDays, PayrollCalculator.Round(s.MissionDays * missionAllowance)), PayrollCalculator.PackFor(run.Year, run.Month));
             repo.Add(line);
         }
     }
@@ -141,7 +142,7 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
         if (string.IsNullOrWhiteSpace(note)) throw new DomainException("err.reasonRequired");
         var fixedDed = string.IsNullOrEmpty(l.EmployeeCodeSnapshot) ? (await repo.ToListAsync(repo.Query<EmployeeSalaryComponent>().Where(c=>c.EmployeeId==l.EmployeeId))).Where(c=>c.Component?.Type==ComponentType.Deduction).Sum(c=>c.Amount) : l.FixedDeduction;
         var before = $"bonus {l.Bonus}, other {l.OtherDeduction}, net {l.Net}";
-        PayrollCalculator.Apply(l, new PayrollInput(l.Basic, l.Allowances, 0, bonus, l.AbsentDays, l.LateMinutes, l.OvertimeHours, l.AdvanceInstallment, fixedDed + otherDeduction), PayrollCalculator.PackFor(run.Year, run.Month));
+        PayrollCalculator.Apply(l, new PayrollInput(l.Basic, l.Allowances, 0, bonus, l.AbsentDays, l.LateMinutes, l.OvertimeHours, l.AdvanceInstallment, fixedDed + otherDeduction, l.MissionDays, l.MissionAllowance), PayrollCalculator.PackFor(run.Year, run.Month));
         l.AdjustmentNote = note.Trim();
         await repo.SaveAsync(); await SnapshotAsync(run,"Adjusted");
         audit.Log("Adjust", "PayrollLine", lineId, $"{before} -> bonus {bonus}, other {otherDeduction}, net {l.Net}; {note}");
