@@ -1,0 +1,106 @@
+@using PeopleHub.Application.Modules.Requests
+@using PeopleHub.Application.Modules.Attendance
+@model List<RequestRow>
+@{ Func<string, string, string> X = (en, a) => T.IsAr ? a : en;
+  ViewData["Title"] = X("Remote work", "العمل عن بعد");
+  var rules = (RemoteWorkRules)ViewBag.Rules; DateTime today = ViewBag.Today; bool mgr = ViewBag.Manager;
+  var rows = (List<RemoteRow>)ViewBag.Rows;
+  var f = ((int? Emp, int? Dept, DateTime? From, DateTime? To, RequestStatus? Status))ViewBag.Filter;
+  var myRows = Me.EmployeeId == null ? [] : rows.Where(r => r.Request.EmployeeId == Me.EmployeeId).ToList();
+  string St(RequestStatus s) => s switch { RequestStatus.Pending => X("Pending","معلق"), RequestStatus.Approved => X("Approved","معتمد"), RequestStatus.Rejected => X("Rejected","مرفوض"), _ => X("Cancelled","ملغي") };
+  string Pattern(RemoteWorkRequest m) => m.WeekDays == null ? X("Days","أيام") : X("Weekly","أسبوعي");
+}
+<div class="page-head"><div><h1>@X("Remote work", "العمل عن بعد")</h1><div class="sub">@X("An approved remote day is a normal working day from home: no absence, no deduction, no allowance.", "يوم العمل عن بعد المعتمد يوم عمل عادي من المنزل: بدون غياب وبدون خصم وبدون بدل.")</div></div>
+ <div class="actions"><a class="btn" href="/RemoteWork/Export?format=xlsx&employeeId=@f.Emp&departmentId=@f.Dept&from=@f.From?.ToString("yyyy-MM-dd")&to=@f.To?.ToString("yyyy-MM-dd")&status=@f.Status">Excel</a><a class="btn" href="/RemoteWork/Export?format=csv&employeeId=@f.Emp&departmentId=@f.Dept&from=@f.From?.ToString("yyyy-MM-dd")&to=@f.To?.ToString("yyyy-MM-dd")&status=@f.Status">CSV</a><button class="btn" onclick="window.print()" type="button">PDF</button></div></div>
+<div class="grid g-main">
+<div>
+@if (Me.EmployeeId != null && rules.Enabled) {
+<div class="card mb"><div class="card-h"><h2>@X("My remote days", "أيام عملي عن بعد")</h2></div>
+ <partial name="_ReqTable" model="Model" />
+@if (myRows.Count > 0) {
+<div class="card-b">
+@foreach (var r in myRows) {
+  var m = r.Request;
+  if (m.Status != RequestStatus.Pending && m.Status != RequestStatus.Approved) { continue; }
+  <div class="mb">
+    <strong>@m.StartDate.ToString("yyyy-MM-dd") → @m.EndDate.ToString("yyyy-MM-dd")</strong> · @Pattern(m) · @St(m.Status)
+    <div class="muted small">
+    @foreach (var d in m.ExpandedDays.OrderBy(d => d.Date)) {
+      if (d.Cancelled) {
+        <span style="text-decoration:line-through">@d.Date.ToString("MM-dd")</span>
+      } else if (d.Date.Date > today.Date) {
+        <form method="post" action="/RemoteWork/CancelDay" asp-antiforgery="true" class="inline">
+          <input type="hidden" name="requestId" value="@m.Id" />
+          <input type="hidden" name="dayId" value="@d.Id" />
+          <button class="btn btn-sm" title="@X("Cancel this day","إلغاء هذا اليوم")">@d.Date.ToString("MM-dd") ×</button>
+        </form>
+      } else {
+        <span>@d.Date.ToString("MM-dd")</span>
+      }
+      <text>&nbsp;</text>
+    }
+    </div>
+  </div>
+}
+</div>
+}
+</div> }
+<div class="card"><div class="card-h"><h2>@X("Remote work requests", "طلبات العمل عن بعد")</h2></div><div class="card-b">
+<form method="get" class="form-grid mb"><div class="field"><label>@X("From","من")</label><input type="date" name="from" value="@f.From?.ToString("yyyy-MM-dd")"></div><div class="field"><label>@X("To","إلى")</label><input type="date" name="to" value="@f.To?.ToString("yyyy-MM-dd")"></div>
+@if (mgr) { var depts = (List<Department>)ViewBag.Depts; var emps = (List<Employee>)ViewBag.Emps;
+ <div class="field"><label>@X("Department","الإدارة")</label><select name="departmentId"><option value="">@X("All","الكل")</option>@foreach (var d in depts) { <option value="@d.Id" selected="@(f.Dept == d.Id)">@T.Name(d.Name, d.NameAr)</option> }</select></div>
+ <div class="field"><label>@X("Employee","الموظف")</label><select name="employeeId"><option value="">@X("All","الكل")</option>@foreach (var e in emps) { <option value="@e.Id" selected="@(f.Emp == e.Id)">@e.Code · @T.Name(e.FullName, e.FullNameAr)</option> }</select></div> }
+ <div class="field"><label>@X("Status","الحالة")</label><select name="status"><option value="">@X("All","الكل")</option>@foreach (var s in Enum.GetValues<RequestStatus>()) { <option value="@((int)s)" selected="@(f.Status == s)">@St(s)</option> }</select></div>
+ <div class="field"><label>&nbsp;</label><button class="btn">@X("Filter","تصفية")</button></div></form>
+@if (rows.Count == 0) { <div class="empty">@T["common.none"]</div> } else {
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Employee","الموظف")</th><th>@X("From","من")</th><th>@X("To","إلى")</th><th>@X("Days","الأيام")</th><th>@X("Type","النوع")</th><th>@X("Reason","السبب")</th><th>@X("Status","الحالة")</th><th></th></tr></thead><tbody>
+@foreach (var r in rows) { var m = r.Request; <tr><td>@r.Employee.Code · @T.Name(r.Employee.FullName, r.Employee.FullNameAr)</td><td class="num">@m.StartDate.ToString("yyyy-MM-dd")</td><td class="num">@m.EndDate.ToString("yyyy-MM-dd")</td><td class="num">@m.Days</td><td>@Pattern(m)</td><td>@m.Reason</td><td>@St(m.Status)@(m.Retroactive ? " · " + X("retroactive","بأثر رجعي") : "")</td>
+ <td>@if (mgr && m.Status == RequestStatus.Approved) { <form method="post" action="/RemoteWork/CancelApproved" asp-antiforgery="true" class="inline"><input type="hidden" name="id" value="@m.Id"><input type="text" name="reason" placeholder="@X("Reason","السبب")" required><button class="btn">@X("Cancel","إلغاء")</button></form> }</td></tr> }
+</tbody></table></div> }
+</div></div>
+</div>
+<div style="align-self:start">
+@if (Me.EmployeeId != null && rules.Enabled) {
+<div class="card mb"><div class="card-h"><h2>@X("Request remote work", "طلب عمل عن بعد")</h2></div><div class="card-b"><form method="post" action="/RemoteWork/Request" asp-antiforgery="true">
+ <div class="form-grid"><div class="field"><label>@T["common.from"]</label><input type="date" name="start" value="@today.AddDays(Math.Max(rules.NoticeDays, 1)).ToString("yyyy-MM-dd")" required></div><div class="field"><label>@T["common.to"]</label><input type="date" name="end" value="@today.AddDays(Math.Max(rules.NoticeDays, 1)).ToString("yyyy-MM-dd")" required></div></div>
+ <div class="field"><label>@X("Weekly pattern (optional)","نمط أسبوعي (اختياري)")</label><input type="hidden" name="weekDays" id="rwdays">
+  <div>@foreach (var (d, en, arname) in new (int, string, string)[] { (0,"Sun","أحد"), (1,"Mon","اثنين"), (2,"Tue","ثلاثاء"), (3,"Wed","أربعاء"), (4,"Thu","خميس") }) {
+   <label class="check"><input type="checkbox" onchange="var c=[...document.querySelectorAll('.rwday:checked')].map(x=>x.value);document.getElementById('rwdays').value=c.join(',')" class="rwday" value="@d"> @(T.IsAr ? arname : en)</label> }
+  </div><p class="muted small">@X("Leave empty for single days or a one-off range; pick weekdays to repeat them weekly until the end date.","اتركه فارغا ليوم أو فترة واحدة؛ أو اختر أيام الأسبوع لتتكرر أسبوعيا حتى تاريخ النهاية.")</p></div>
+ <div class="field"><label>@X("Reason (optional)","السبب (اختياري)")</label><input type="text" name="reason" maxlength="2000"></div>
+ <button class="btn btn-primary">@T["common.submit"]</button><p class="muted small">@(rules.ApprovalNeeded ? X("Goes to your manager, then HR.", "تذهب لمديرك المباشر ثم للموارد البشرية.") : X("Approved right away by policy.", "تُعتمد فورا حسب السياسة."))</p></form></div></div> }
+@if (mgr) {
+<div class="card mb"><div class="card-h"><h2>@X("HR entry (also after the fact)", "إدخال من الموارد البشرية (ويشمل بأثر رجعي)")</h2></div><div class="card-b"><form method="post" action="/RemoteWork/HrEnter" asp-antiforgery="true">
+ <div class="field"><label>@X("Employee","الموظف")</label><select name="employeeId" required>@foreach (var e in (List<Employee>)ViewBag.Emps) { <option value="@e.Id">@e.Code · @T.Name(e.FullName, e.FullNameAr)</option> }</select></div>
+ <div class="form-grid"><div class="field"><label>@T["common.from"]</label><input type="date" name="start" required></div><div class="field"><label>@T["common.to"]</label><input type="date" name="end" required></div></div>
+ <div class="field"><label>@X("Weekly pattern (optional)","نمط أسبوعي (اختياري)")</label><input type="text" name="weekDays" placeholder="0,2" dir="ltr"><p class="muted small">@X("Day numbers 0-6 (0 = Sunday), comma separated. Empty = whole range.","أرقام الأيام 0-6 (0 = الأحد) مفصولة بفواصل. فارغ = الفترة كاملة.")</p></div>
+ <div class="field"><label>@X("Reason (optional)","السبب (اختياري)")</label><input type="text" name="reason" maxlength="2000"></div>
+ <div class="field"><label>@X("Reason for the entry (audited)","سبب الإدخال (يُسجل في التدقيق)")</label><input type="text" name="entryReason" required></div>
+ <button class="btn btn-primary">@X("Save as approved","حفظ كمعتمدة")</button>
+ <p class="muted small">@X("Blocked when the attendance period is locked or payroll for that month is finalized.", "غير متاح إذا كانت فترة الحضور مغلقة أو مرتبات الشهر معتمدة نهائيا.")</p></form></div></div>
+<div class="card mb"><div class="card-h"><h2>@X("Remote work settings", "إعدادات العمل عن بعد")</h2></div><div class="card-b"><form method="post" action="/RemoteWork/Settings" asp-antiforgery="true">
+ <label class="check"><input type="hidden" name="enabled" value="false"><input type="checkbox" name="enabled" value="true" @(rules.Enabled ? "checked" : "")> @X("Enable remote work","تفعيل العمل عن بعد")</label>
+ <div class="field"><label>@X("Max remote days per month","الحد الأقصى لأيام العمل عن بعد في الشهر")</label><input type="number" name="maxDaysPerMonth" min="0" max="31" value="@rules.MaxDaysPerMonth" dir="ltr"></div>
+ <div class="field"><label>@X("Allowed employment types","أنواع التوظيف المسموحة")</label>@foreach (var t in Enum.GetValues<EmploymentType>()) { var sel = rules.Allows(t); <label class="check"><input type="checkbox" name="employmentTypes" value="@t" @(sel ? "checked" : "")> @t</label> }</div>
+ <label class="check"><input type="hidden" name="approvalNeeded" value="false"><input type="checkbox" name="approvalNeeded" value="true" @(rules.ApprovalNeeded ? "checked" : "")> @X("Approval needed (manager, then HR)","تحتاج موافقة (المدير ثم الموارد البشرية)")</label>
+ <div class="field"><label>@X("Notice days before the first remote day","أيام الإشعار قبل أول يوم عن بعد")</label><input type="number" name="noticeDays" min="0" max="30" value="@rules.NoticeDays" dir="ltr"></div>
+ <label class="check"><input type="hidden" name="allowSameDay" value="false"><input type="checkbox" name="allowSameDay" value="true" @(rules.AllowSameDay ? "checked" : "")> @X("Allow same-day requests","السماح بطلبات في نفس اليوم")</label>
+ <label class="check"><input type="hidden" name="requireCheckInOut" value="false"><input type="checkbox" name="requireCheckInOut" value="true" @(rules.RequireCheckInOut ? "checked" : "")> @X("Check-in/out required on remote days","تسجيل الحضور والانصراف مطلوب في أيام العمل عن بعد")</label>
+ <label class="check"><input type="hidden" name="overtimeOnRemote" value="false"><input type="checkbox" name="overtimeOnRemote" value="true" @(rules.OvertimeOnRemote ? "checked" : "")> @X("Overtime allowed on remote days (same rules)","السماح بالوقت الإضافي في أيام العمل عن بعد (نفس القواعد)")</label>
+ <button class="btn">@T["common.save"]</button><p class="muted small">@X("The approval cycle (manager, then HR) is edited in the workflow settings. Changing the policy does not change approved requests.","مسار الموافقة (المدير ثم الموارد البشرية) يُعدل من إعدادات المسارات. تغيير السياسة لا يغير الطلبات المعتمدة.")</p></form></div></div>
+<div class="card"><div class="card-h"><h2>@X("Eligibility overrides", "استثناءات الأهلية")</h2></div><div class="card-b">
+ @{ var elig = (List<RemoteWorkEligibility>)ViewBag.Eligibility; }
+ @if (elig.Count == 0) { <div class="empty">@T["common.none"]</div> } else {
+ <div class="tbl-wrap"><table class="tbl"><thead><tr><th>@X("Employee","الموظف")</th><th>@X("Days/month","أيام/شهر")</th><th>@X("Reason","السبب")</th><th></th></tr></thead><tbody>
+ @foreach (var x in elig) { <tr><td>@x.Employee?.Code · @T.Name(x.Employee?.FullName ?? "", x.Employee?.FullNameAr)</td><td class="num">@x.MaxDaysPerMonth</td><td>@x.Reason</td>
+  <td><form method="post" action="/RemoteWork/RevokeEligibility" asp-antiforgery="true" class="inline"><input type="hidden" name="id" value="@x.Id"><input type="text" name="reason" placeholder="@X("Reason","السبب")" required><button class="btn">@X("Revoke","سحب")</button></form></td></tr> }
+ </tbody></table></div> }
+ <form method="post" action="/RemoteWork/GrantEligibility" asp-antiforgery="true" class="mt">
+ <div class="field"><label>@X("Employee","الموظف")</label><select name="employeeId" required>@foreach (var e in (List<Employee>)ViewBag.Emps) { <option value="@e.Id">@e.Code · @T.Name(e.FullName, e.FullNameAr)</option> }</select></div>
+ <div class="field"><label>@X("Max remote days per month","الحد الأقصى لأيام العمل عن بعد في الشهر")</label><input type="number" name="maxDaysPerMonth" min="1" max="31" value="20" dir="ltr" required></div>
+ <div class="field"><label>@X("Reason (audited)","السبب (يُسجل في التدقيق)")</label><input type="text" name="reason" required></div>
+ <button class="btn btn-primary">@X("Grant override","منح استثناء")</button>
+ <p class="muted small">@X("For fully remote roles etc. Overrides the company monthly cap.","للأدوار التي تعمل عن بعد بالكامل وما شابه. يتجاوز حد الشركة الشهري.")</p></form>
+</div></div> }
+</div>
+</div>

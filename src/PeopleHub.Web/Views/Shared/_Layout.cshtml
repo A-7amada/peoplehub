@@ -4,12 +4,14 @@
 @inject NotificationService Notes
 @inject ApprovalService Appr
 @inject EmployeeRelations Relations
+@inject PeopleHub.Application.Modules.Attendance.RemoteWorkService RemoteSvc
 @{
     var ar = T.IsAr;
     var ctrl = (ViewContext.RouteData.Values["controller"] ?? "").ToString();
     var auth = User.Identity?.IsAuthenticated == true;
     int unread = auth ? await Notes.UnreadCountAsync() : 0;
     int inbox = auth ? await Appr.PendingForMeAsync() : 0;
+    var remoteOn = auth && (await RemoteSvc.RulesAsync()).Enabled;
     var act = (ViewContext.RouteData.Values["action"] ?? "").ToString();
     string On(string c, string? a = null) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) && (a == null || string.Equals(act,a,StringComparison.OrdinalIgnoreCase)) ? "on" : "";
     bool Can(string p) => Me.Can(p);
@@ -39,6 +41,7 @@ else {
     <a class="@On("Attendance")" href="/Attendance">@Ui.Icon("clock") @T["nav.attendance"]</a>
     <a class="@On("Leave")" href="@(User.Claims.Any(c => c.Type == "emp") ? "/Leave" : "/Leave/Team")">@Ui.Icon("calendar") @T["nav.leave"]</a>
     @if (User.Claims.Any(c => c.Type == "emp") || Can(Perm.AttManage) || Can(Perm.AttTeam)) { <a class="@On("Missions")" href="/Missions">@Ui.Icon("calendar") @(T.IsAr ? "المأموريات" : "Missions")</a> }
+    @if (remoteOn || Can(Perm.AttManage)) { <a class="@On("RemoteWork")" href="/RemoteWork">@Ui.Icon("home") @(T.IsAr ? "العمل عن بعد" : "Remote work")</a> }
     <a class="@(act == "Delegations" ? "" : On("Requests"))" href="/Requests?scope=@(inbox > 0 ? "inbox" : "mine")">@Ui.Icon("inbox") @T["nav.requests"] @if (inbox > 0) { <span class="badge">@inbox</span> }</a>
     <a class="@On("Requests", "Delegations") nav-sub" href="/Requests/Delegations">@Ui.Icon("users") @T["nav.deleg"]</a>
     <div class="nav-label">@(T.IsAr ? "المواهب" : "Talent")</div>

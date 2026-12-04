@@ -18,7 +18,7 @@ public record AdvanceRow(int Id,int EmployeeId,Employee Employee,decimal Amount,
 
 public partial class ApprovalService(IRepository repo, AccessScope scope, ICurrentUser me, AuditService audit, NotificationService notify, AppClock clock, WorkflowService flows, DelegationService delegations)
 {
-    public static readonly string[] Kinds = ["Leave", "Overtime", "Correction", "Advance", "Mission"];
+    public static readonly string[] Kinds = ["Leave", "Overtime", "Correction", "Advance", "Mission", "Remote"];
 
     private List<(int FromEmployeeId, string[] Roles)>? _deleg;
     private List<ApprovalAssignment> _assignments=[];
@@ -26,7 +26,7 @@ public partial class ApprovalService(IRepository repo, AccessScope scope, ICurre
     private List<AppUser> _users=[];private List<Employee> _employees=[];private List<ApprovalVote> _votes=[];
     private async Task EnsureDelegationsAsync(){_users=await repo.ToListAsync(repo.Query<AppUser>());_employees=await repo.ToListAsync(repo.Query<Employee>());_votes=await repo.ToListAsync(repo.Query<ApprovalVote>());_deleg=await delegations.ActiveToMeAsync();_assignments=await repo.ToListAsync(repo.Query<ApprovalAssignment>());var working=(await repo.ToListAsync(repo.Query<Employee>())).Where(e=>e.IsWorking).Select(e=>e.Id).ToHashSet();_activeUsers=(await repo.ToListAsync(repo.Query<AppUser>().Where(u=>u.IsActive))).Where(u=>u.EmployeeId==null||working.Contains(u.EmployeeId.Value)).Select(u=>u.Id).ToHashSet();}
     private ApprovalAssignment? Assigned(Approvable a)=>_assignments.Where(x=>x.Kind==KindOf(a)&&x.RequestId==a.Id&&x.StageIndex==a.StageIndex&&x.ParticipantEmployeeId==null).OrderByDescending(x=>x.Id).FirstOrDefault();
-    private static string KindOf(Approvable a)=>a switch{LeaveRequest=>"Leave",OvertimeRequest=>"Overtime",AttendanceCorrection=>"Correction",AdvanceRequest=>"Advance",MissionRequest=>"Mission",_=>""};
+    private static string KindOf(Approvable a)=>a switch{LeaveRequest=>"Leave",OvertimeRequest=>"Overtime",AttendanceCorrection=>"Correction",AdvanceRequest=>"Advance",MissionRequest=>"Mission",RemoteWorkRequest=>"Remote",_=>""};
 
     private int? GroupSeat(Approvable a)=>_users.FirstOrDefault(u=>u.Id==me.UserId&&u.EmployeeId==me.EmployeeId) is {} user?ApprovalGroups.SeatFor(KindOf(a),a,user,(_deleg??[]).Select(d=>d.FromEmployeeId),_votes,_assignments,_users,_employees):null;
 
@@ -64,6 +64,8 @@ public partial class ApprovalService(IRepository repo, AccessScope scope, ICurre
                 $"{c.Date:yyyy-MM-dd} · {c.OldCheckIn:HH:mm}-{c.OldCheckOut:HH:mm} → {c.NewCheckIn:HH:mm}-{c.NewCheckOut:HH:mm} · {c.Reason}")));
         if (kind is null or "Mission")
             items.AddRange((await repo.ToListAsync(repo.Query<MissionRequest>())).Where(Vis).Select(m => ("Mission", (Approvable)m, "", "", $"{m.StartDate:yyyy-MM-dd} → {m.EndDate:yyyy-MM-dd} · {m.Days}{(m.PartOfDay != null ? " " + m.PartOfDay : "")} · {m.Destination} · {m.Purpose}")));
+        if (kind is null or "Remote")
+            items.AddRange((await repo.ToListAsync(repo.Query<RemoteWorkRequest>())).Where(Vis).Select(m => ("Remote", (Approvable)m, "", "", $"{m.StartDate:yyyy-MM-dd} → {m.EndDate:yyyy-MM-dd} · {m.Days}{(m.WeekDays != null ? " · " + m.WeekDays : "")} · {m.Reason}")));
         if (kind is null or "Advance")
             items.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>())).Where(Vis).Select(a => ("Advance", (Approvable)a, "", "", $"{a.Amount:N0} / {a.Installments}")));
 
@@ -88,6 +90,7 @@ public partial class ApprovalService(IRepository repo, AccessScope scope, ICurre
         "Correction" => await repo.FirstOrDefaultAsync(repo.Query<AttendanceCorrection>().Where(x => x.Id == id)),
         "Advance" => await repo.FirstOrDefaultAsync(repo.Query<AdvanceRequest>().Where(x => x.Id == id)),
         "Mission" => await repo.FirstOrDefaultAsync(repo.Query<MissionRequest>().Where(x => x.Id == id)),
+        "Remote" => await repo.FirstOrDefaultAsync(repo.Query<RemoteWorkRequest>().Where(x => x.Id == id)),
         _ => null
     }) ?? throw new DomainException("err.notFound");
 
@@ -172,6 +175,15 @@ public partial class ApprovalService(IRepository repo, AccessScope scope, ICurre
                 if (isNew) repo.Add(rec);
                 repo.Add(AttendanceEvidence.Capture(rec,"ApprovedCorrection",me.Email,clock.UtcNow,c.Reason,beforeIn,beforeOut,c.Id));
                 audit.Log("Correct", "Attendance", $"{c.Employee!.Code}/{c.Date:yyyy-MM-dd}", $"{before} -> {c.NewCheckIn:HH:mm}-{c.NewCheckOut:HH:mm}; {c.Reason}");
+                break;
+            case RemoteWorkRequest rw: // US-RW-003: the monthly cap is re-checked when the last stage approves
+                var rwrules = PeopleHub.Application.Modules.Attendance.RemoteWorkService.ParseRules(await repo.ToListAsync(repo.Query<AppSetting>().Where(x => x.Key.StartsWith("Remote."))));
+                var rwover = await repo.FirstOrDefaultAsync(repo.Query<RemoteWorkEligibility>().Where(x => x.EmployeeId == rw.EmployeeId && x.RevokedAt == null));
+                var rwcap = rwover?.MaxDaysPerMonth ?? rwrules.MaxDaysPerMonth;
+                var rwmine = await repo.ToListAsync(repo.Query<RemoteWorkDay>().Where(d => d.Request!.EmployeeId == rw.EmployeeId && d.RequestId != rw.Id && !d.Cancelled && (d.Request.Status == RequestStatus.Pending || d.Request.Status == RequestStatus.Approved)));
+                var rwdays = await repo.ToListAsync(repo.Query<RemoteWorkDay>().Where(d => d.RequestId == rw.Id && !d.Cancelled));
+                foreach (var g in rwdays.GroupBy(d => (d.Date.Year, d.Date.Month)))
+                    if (rwmine.Count(d => d.Date.Year == g.Key.Year && d.Date.Month == g.Key.Month) + g.Count() > rwcap) throw new DomainException("err.remoteCap");
                 break;
         }
     }

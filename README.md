@@ -21,7 +21,7 @@ Everything since the BRD v3 baseline is evidenced in [docs/TRACEABILITY.md](docs
 - **Explainable payroll and what-if simulator (D1):** every payslip line stores its full calculation trace and shows per-row "why", a compare-with-last-month block and a print-only trace; the simulator replays one employee with scenario inputs, writes nothing and is off per company until an admin enables it ([docs/STORIES-DIFFERENTIATORS.md](docs/STORIES-DIFFERENTIATORS.md), live 2026-12-04).
 - **Free-tier choices that stay:** internal scheduler, files stored in the database, no paid services, live email off.
 
-In progress: **D2**, the PeopleHub side of the LedgerHub contract (signed webhooks from the existing transactional outbox, account mapping, payroll posting; contract in [docs/contracts/v1](docs/contracts/v1)). Queued after it: **D3** Telegram bot (blocked on the owner's bot token) and the **remote work epic S15-S17** ([docs/STORIES-REMOTE-WORK.md](docs/STORIES-REMOTE-WORK.md), approved 2026-12-04; GPS stays off by default).
+Done: **D2**, the PeopleHub side of the LedgerHub contract (signed webhooks from the transactional outbox, account mapping, payroll posting; contract in [docs/contracts/v1](docs/contracts/v1)), live in production 2026-12-04. In progress: the **remote work epic S15-S17** ([docs/STORIES-REMOTE-WORK.md](docs/STORIES-REMOTE-WORK.md), approved 2026-12-04; GPS stays off by default). Queued: **D3** Telegram bot (blocked on the owner's bot token).
 
 Not done, and held for owner decisions or spend: OIDC/SSO, Egypt payroll validation by a labour lawyer and payroll accountant (deferred), durable job hosting, live email, and paid services. Not verified: Postgres races and load, a real ZKTeco device, real mobile devices.
 

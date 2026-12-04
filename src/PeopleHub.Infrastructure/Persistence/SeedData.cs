@@ -326,7 +326,7 @@ public static class SeedData
         var wfs = new[] { Wf("Leave", "Manager, then HR for leave longer than 2 days (unpaid leave always goes to HR)", mgr(), hr(2)),
             Wf("Overtime", "Direct manager only", mgr()), Wf("Correction", "Manager, then HR", mgr(), hr(null)),
             Wf("Advance", "HR, then finance", hr(null), new WorkflowStep { Approver = ApproverType.Role, RoleCode = Roles.FinanceManager }),
-            Wf("Mission", "Manager, then HR", mgr(), hr(null)) };
+            Wf("Mission", "Manager, then HR", mgr(), hr(null)), Wf("Remote", "Manager, then HR", mgr(), hr(null)) };
         await db.SaveChangesAsync();
         foreach (var w in wfs) { var o = 1; foreach (var s in w.Steps) { s.WorkflowId = w.Id; s.Order = o++; db.Add(s); } }
         await db.SaveChangesAsync();

@@ -169,7 +169,7 @@ public partial class Loc
         A("req.mine", "My requests", "طلباتي"); A("req.inbox", "Waiting for me", "بانتظاري"); A("req.all", "All visible", "كل المتاح");
         A("req.employee", "Employee", "الموظف"); A("req.details", "Details", "التفاصيل"); A("req.progress", "Approval path", "مسار الموافقة");
         A("req.approve", "Approve", "موافقة"); A("req.reject", "Reject", "رفض"); A("req.cancel", "Cancel", "إلغاء"); A("req.advances", "Advances", "السلف");
-        A("req.kind.Leave", "Leave", "إجازة"); A("req.kind.Overtime", "Overtime", "وقت إضافي"); A("req.kind.Correction", "Attendance correction", "تصحيح حضور"); A("req.kind.Advance", "Salary advance", "سلفة"); A("req.kind.Mission", "Mission", "مأمورية");
+        A("req.kind.Leave", "Leave", "إجازة"); A("req.kind.Overtime", "Overtime", "وقت إضافي"); A("req.kind.Correction", "Attendance correction", "تصحيح حضور"); A("req.kind.Advance", "Salary advance", "سلفة"); A("req.kind.Mission", "Mission", "مأمورية"); A("req.kind.Remote", "Remote work", "عمل عن بعد");
         A("adv.sub", "Salary advances are repaid in monthly installments through payroll.", "تُسدد السلف بأقساط شهرية عبر الرواتب.");
         A("adv.installments", "Installments", "الأقساط"); A("adv.repaid", "Repaid", "المسدد"); A("adv.settle", "Settle early", "سداد مبكر"); A("adv.cancelUnpaid", "Withdraw (nothing deducted)", "سحب (لم يُخصم شيء)"); A("adv.new", "Request an advance", "طلب سلفة");
         A("adv.startYear", "Start year", "سنة البدء"); A("adv.startMonth", "Start month", "شهر البدء");

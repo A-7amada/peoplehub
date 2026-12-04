@@ -26,5 +26,5 @@ public static class ApprovalGroups
   var delegated=delegatedFrom.ToHashSet();
   var seat=slots.FirstOrDefault(x=>delegated.Contains(x.Employee));return seat.Seat>0?seat.Seat:null;
  }
- public static string Kind(Approvable a)=>a switch{LeaveRequest=>"Leave",OvertimeRequest=>"Overtime",AttendanceCorrection=>"Correction",AdvanceRequest=>"Advance",MissionRequest=>"Mission",_=>""};
+ public static string Kind(Approvable a)=>a switch{LeaveRequest=>"Leave",OvertimeRequest=>"Overtime",AttendanceCorrection=>"Correction",AdvanceRequest=>"Advance",MissionRequest=>"Mission",RemoteWorkRequest=>"Remote",_=>""};
 }

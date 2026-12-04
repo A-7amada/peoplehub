@@ -22,6 +22,7 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
   requests.AddRange((await repo.ToListAsync(repo.Query<AttendanceCorrection>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Correction",(Approvable)x)));
   requests.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Advance",(Approvable)x)));
   requests.AddRange((await repo.ToListAsync(repo.Query<MissionRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Mission",(Approvable)x)));
+  requests.AddRange((await repo.ToListAsync(repo.Query<RemoteWorkRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Remote",(Approvable)x)));
   requests.AddRange((await repo.ToListAsync(repo.Query<MissionRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Mission",(Approvable)x)));
   var working=SlaClock.IsWorking((await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==SlaClock.SettingKey)))?.Value);var holidays=await repo.ToListAsync(repo.Query<Holiday>());var empAsg=await repo.ToListAsync(repo.Query<EmployeeAssignment>());
   var delegations=await repo.ToListAsync(repo.Query<Delegation>().Where(x=>!x.Revoked&&x.StartDate<=clock.Today&&x.EndDate>=clock.Today));
@@ -72,6 +73,7 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
   requests.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Advance",(Approvable)x)));
   requests.AddRange((await repo.ToListAsync(repo.Query<MissionRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Mission",(Approvable)x)));
   requests.AddRange((await repo.ToListAsync(repo.Query<MissionRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Mission",(Approvable)x)));
+  requests.AddRange((await repo.ToListAsync(repo.Query<RemoteWorkRequest>().Where(x=>x.Status==RequestStatus.Pending))).Select(x=>("Remote",(Approvable)x)));
   var actions=await repo.ToListAsync(repo.Query<ApprovalAction>());var result=new List<(string,int,int,double,bool)>();
   var working=SlaClock.IsWorking((await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==SlaClock.SettingKey)))?.Value);var holidays=await repo.ToListAsync(repo.Query<Holiday>());var asg=await repo.ToListAsync(repo.Query<EmployeeAssignment>());var emps=await repo.ToListAsync(repo.Query<Employee>());
   foreach(var(kind,r)in requests)
@@ -98,6 +100,7 @@ public class ApprovalReminders(IRepository repo,AppClock clock)
   done.AddRange((await repo.ToListAsync(repo.Query<AdvanceRequest>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Advance",(Approvable)x)));
   done.AddRange((await repo.ToListAsync(repo.Query<MissionRequest>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Mission",(Approvable)x)));
   done.AddRange((await repo.ToListAsync(repo.Query<MissionRequest>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Mission",(Approvable)x)));
+  done.AddRange((await repo.ToListAsync(repo.Query<RemoteWorkRequest>().Where(x=>x.Status!=RequestStatus.Pending))).Select(x=>("Remote",(Approvable)x)));
   var actions=await repo.ToListAsync(repo.Query<ApprovalAction>());var employees=await repo.ToListAsync(repo.Query<Employee>());
   var working=SlaClock.IsWorking((await repo.FirstOrDefaultAsync(repo.Query<AppSetting>().Where(x=>x.Key==SlaClock.SettingKey)))?.Value);var holidays=await repo.ToListAsync(repo.Query<Holiday>());var asg=await repo.ToListAsync(repo.Query<EmployeeAssignment>());
   var rows=new List<(string Kind,int Y,int M,double Hours,bool Breach)>();

@@ -8,6 +8,7 @@ public static class AttendanceModule
         s.AddScoped<PeopleHub.Application.Modules.Attendance.AttendanceExceptions>();
         s.AddScoped<PeopleHub.Application.Modules.Attendance.AttendanceService>();
         s.AddScoped<PeopleHub.Application.Modules.Attendance.MissionService>();
+        s.AddScoped<PeopleHub.Application.Modules.Attendance.RemoteWorkService>();
         return s;
     }
 }
