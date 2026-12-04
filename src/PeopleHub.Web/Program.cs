@@ -202,7 +202,7 @@ using (var scope = app.Services.CreateScope())
     var startupLog = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
     for (var attempt = 1; ; attempt++)
     {
-        try { await db.Database.MigrateAsync(); break; }
+        try { if ((await db.Database.GetPendingMigrationsAsync()).Any()) await db.Database.MigrateAsync(); break; }
         catch (Exception ex) when (attempt < 4)
         {
             startupLog.LogError(ex, "Migration attempt {Attempt} failed; retrying in {Delay}s", attempt, attempt * 5);
