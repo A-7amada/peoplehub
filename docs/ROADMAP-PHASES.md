@@ -1,6 +1,6 @@
-# Roadmap phases (proposed drafts, not approved)
+# Roadmap phases
 
-Status: PROPOSED DRAFTS ONLY. Nothing here is approved, scheduled or implemented, and none of it changes BRD v3 or the current regression scope.
+Status 2026-12-04: the phases below started as proposed drafts (2026-11-25) and have largely been executed since; the current state of each phase is in the "Phase state 2026-12-04" table at the end of this file. The original draft framing and per-phase notes below are kept as history.
 
 Source: a ChatGPT evaluation conversation shared by the project owner on 2026-11-25: https://chatgpt.com/share/6b06e8ab-1b60-83ea-b893-80f4e267ce25 . The reviewer read only the repository documentation, not `src`, and said so. Its claims need checking against the code before use. One claim checked on 2026-11-25: money is stored as `double` through a global EF Core conversion in `AppDbContext.ConfigureConventions` while calculations use `decimal`.
 
@@ -37,3 +37,14 @@ Design phase D1 (audit plus style guide page, proposal only) is built; palette B
 
 ## Status note 2026-11-29
 Open free stories built locally, pending deploy and live verification: PH2-001/002/003, PH1-004, PH2-010, PH2-016, PH3-009, PH3-012, SUB-004, SUB-010. PH2-019 Partial (async exports and scheduled delivery not built). See BACKLOG-AUDIT-2026-11-27.md.
+
+## Phase state 2026-12-04
+
+| Phase | State on 2026-12-04 |
+|---|---|
+| 0 Architecture | Done within the free-tier target: modular monolith with guard tests, tenant context, ADR-0001..0023, internal scheduler, files in DB, field encryption, .NET 10 upgrade (NEW-10). |
+| 1 Foundation | Done: separation of duties, lockout/rate limit, TOTP MFA, field encryption, metrics and correlation ids, tenant lifecycle and platform console, tenant-bound sign-in, row-level security enforced on the production database (117 policies, `ph_app_rls`). Off-host backups are Neon branches taken before each production change. |
+| 2 HR functionality | Done for the approved scope: leave policies (accrual units 1-2), employment letters, private case files, grievance intake, benefits, training, mobile layout, reports and report builder, SLA analytics, missions (business trips) live 2026-12-04. Egypt payroll specialist validation stays deferred (owner decision). |
+| 3 Enterprise | In progress: executive analytics built; D1 explainable payroll + what-if simulator live 2026-12-04; D2 LedgerHub integration (signed webhooks from the outbox, account mapping, payroll posting) in build; D3 Telegram bot blocked on the owner's bot token; remote work epic S15-S17 approved and queued after D2. SSO, recruitment and AI features stay open. |
+
+Each approved slice ships with stories and test cases first (docs/STORIES-*.md), tests in CI, a staging deploy and live smoke, and production only after the owner's explicit go-ahead. Documentation updates are part of each story's done.

@@ -1,4 +1,4 @@
-> **PROPOSED DRAFT, NOT APPROVED. DOCS ONLY.** Gap analysis of the proposed phase stories (`USER-STORIES-Phase-1/2/3.md`, from the unapproved ChatGPT evaluation drafts) against the code and `docs/TRACEABILITY.md` on main as of commit e52c6a4 (2026-11-25). It follows the owner's WhatsApp voice note of 2026-11-25 15:59 EET (relayed): check every story against what exists so built work is not redone before any planning. Not part of BRD v3 scope.
+> **Historical snapshot.** The phases have since been executed; for current state see TRACEABILITY.md and the ROADMAP-PHASES.md phase-state table (2026-12-04). This file was a gap analysis of the proposed phase stories (`USER-STORIES-Phase-1/2/3.md`, from the unapproved ChatGPT evaluation drafts) against the code and `docs/TRACEABILITY.md` on main as of commit e52c6a4 (2026-11-25). It follows the owner's WhatsApp voice note of 2026-11-25 15:59 EET (relayed): check every story against what exists so built work is not redone before any planning. Not part of BRD v3 scope.
 
 # Gap analysis: proposed phase stories vs current PeopleHub
 

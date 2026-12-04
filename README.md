@@ -1,27 +1,29 @@
 # PeopleHub
 
-A bilingual (English / Arabic, with RTL) HR management system **demo project** built with ASP.NET Core 8 MVC.
+A bilingual (English / Arabic, with RTL) HR management system **demo project** built with ASP.NET Core 10 MVC (.NET 10, EF Core 10).
 It is a sample app with **fictional data**, made to demonstrate architecture and product thinking for a portfolio.
 It is **not client work** and not a production HR system. The repository owner presents it as a demo, not as a delivered commercial product.
 
 The feature set follows a business requirements document (BRD) for an Arabic HRMS, applied as far as is practical for a demo, in stage order: Core HR, Attendance, Leave, Payroll, Employee Portal, Reporting.
 
-## Current project status (updated 2026-11-26)
+## Current project status (updated 2026-12-04)
 
-Demo project, fictional data. Live demo: https://peoplehub-ozfw.onrender.com/ (Render free tier, Neon PostgreSQL free tier, manual deploys). The site banner stays.
+Demo project, fictional data. Live demo: https://peoplehub-ozfw.onrender.com/ and staging: https://peoplehub-staging.onrender.com/ (Render free tier, Neon PostgreSQL free tier, manual deploys; CI on every push). The site banner stays. Runtime: .NET 10 / EF Core 10 (upgrade NEW-10, 2026-12-04). Test suite: 1,034 tests in CI (1 skipped without a Postgres server locally); it runs by class partitions locally, each test counted once.
 
-Built since the BRD v3 baseline (details and evidence in [docs/TRACEABILITY.md](docs/TRACEABILITY.md) and [docs/roadmap-drafts/GAP-ANALYSIS.md](docs/roadmap-drafts/GAP-ANALYSIS.md)):
+Everything since the BRD v3 baseline is evidenced in [docs/TRACEABILITY.md](docs/TRACEABILITY.md) and [docs/roadmap-drafts/GAP-ANALYSIS.md](docs/roadmap-drafts/GAP-ANALYSIS.md):
 
-- **Phase 0, architecture:** modular monolith with module-boundary and transaction-boundary guard tests, tenant context, ADRs 0001 to 0021 ([docs/architecture/adr](docs/architecture/adr/README.md), [Blueprint](docs/architecture/BLUEPRINT.md)).
-- **Security:** separation of duties (the preparer is blocked at HR review and at Finance approve), configurable lockout and rate limit, optional TOTP MFA with recovery codes (off by default), field-level grants, and free app-level AES-256-GCM encryption of national id, IBAN, payroll IBAN snapshot and TOTP seeds (key from the `FIELD_ENCRYPTION_KEY` environment variable; custody limits in OPERATIONS.md).
-- **HR operations:** employment confirmation letters (employee request, a different HR user issues or declines, text frozen at issue, printable EN/AR), headcount and turnover report, six-month payroll cost trend (finance grant), approval statistics report, email outbox delivery states with requeue (live email still off), 244 EN/AR role-navigation renders as a regression check.
+- **Phase 0, architecture:** modular monolith with module-boundary and transaction-boundary guard tests, tenant context, ADRs 0001 to 0023 ([docs/architecture/adr](docs/architecture/adr/README.md), [Blueprint](docs/architecture/BLUEPRINT.md)).
+- **Tenancy and isolation:** multi-tenant with per-tenant roles, workflows and leave types; tenant-bound sign-in; a separate platform console at /Platform; row-level security on the production PostgreSQL database (117 policies, app connects as the non-owner role `ph_app_rls`; staged rollout ADR-0023).
+- **Security:** separation of duties (the preparer is blocked at HR review and at Finance approve), configurable lockout and rate limit, optional TOTP MFA with recovery codes (off by default), field-level grants, step-up re-authentication for sensitive writes, and free app-level AES-256-GCM encryption of national id, IBAN, payroll IBAN snapshot and TOTP seeds (key from the `FIELD_ENCRYPTION_KEY` environment variable; custody limits in OPERATIONS.md).
+- **HR operations:** employee lifecycle, contracts, documents, employment confirmation letters, private case files and grievance intake, benefits, training, headcount and turnover reports, approval statistics, email outbox delivery states with requeue (live email still off).
+- **Performance management:** cycles with weighted goals, self and manager ratings, HR calibration, 360 invitations, development actions, performance awards handed to draft payroll (rounds 5 and 6, BRD section 4D/4E).
+- **Missions (business trips):** employee requests, manager-then-HR approval, approved missions count as present in attendance and payroll, half-day missions, HR retroactive entry with audit, configurable daily allowance ([docs/STORIES-MISSIONS.md](docs/STORIES-MISSIONS.md), live 2026-12-04).
+- **Explainable payroll and what-if simulator (D1):** every payslip line stores its full calculation trace and shows per-row "why", a compare-with-last-month block and a print-only trace; the simulator replays one employee with scenario inputs, writes nothing and is off per company until an admin enables it ([docs/STORIES-DIFFERENTIATORS.md](docs/STORIES-DIFFERENTIATORS.md), live 2026-12-04).
 - **Free-tier choices that stay:** internal scheduler, files stored in the database, no paid services, live email off.
 
-In progress: leave accrual, carry-forward and expiry defaults, configurable (ADR-0022; unit 1 built as an editable policy with preview; unit 2 makes an enabled annual policy set each new year's opening entitlement in whole days, monthly accrual, half-day and hourly units and carry expiry still to come), and the staged full tenant isolation build (ADR-0023; stages 1 (isolation audit) and 2 (tenant-bound sign-in) are built, stages 3 to 6 are queued). ADR-0023 stage 3 (tenant lifecycle and a separate platform admin area at /Platform) is built: create, suspend, reactivate and archive companies.
+In progress: **D2**, the PeopleHub side of the LedgerHub contract (signed webhooks from the existing transactional outbox, account mapping, payroll posting; contract in [docs/contracts/v1](docs/contracts/v1)). Queued after it: **D3** Telegram bot (blocked on the owner's bot token) and the **remote work epic S15-S17** ([docs/STORIES-REMOTE-WORK.md](docs/STORIES-REMOTE-WORK.md), approved 2026-12-04; GPS stays off by default).
 
-Not done, and held for owner decisions or spend: OIDC/SSO, mobile GPS capture, Egypt payroll validation by a labour lawyer and payroll accountant (deferred), durable job hosting, staging (held), and paid services. Not verified: Postgres races and load, a real ZKTeco device, live email, real mobile devices, RLS on Neon.
-
-Test status: the full suite runs by class partitions, each test counted once (673 tests in 96 classes on the last full run; 2 are skipped because they need a Postgres server). CI runs on every push. Update 2026-11-29: the last full run was 843 tests in 137 classes (842 passed, 1 skipped Postgres test that runs in CI). Ten stories are code complete locally and pending deploy and live verification; see docs/BACKLOG-AUDIT-2026-11-27.md and docs/TEST-CASES-PER-STORY.md.
+Not done, and held for owner decisions or spend: OIDC/SSO, Egypt payroll validation by a labour lawyer and payroll accountant (deferred), durable job hosting, live email, and paid services. Not verified: Postgres races and load, a real ZKTeco device, real mobile devices.
 
 ## BRD coverage
 
@@ -30,11 +32,11 @@ Test status: the full suite runs by class partitions, each test counted once (67
 | 1. Core HR | Employee records (personal, work, bank, insurance), department tree with managers and cost centers, branches, job titles with grades and salary ranges, status changes with history, contracts (fixed term / permanent, renewal, expiry alerts), career events, audit log of sensitive changes | File attachments (documents are referenced by name only), bulk import |
 | 2. Attendance | Check in / out, manual entry, shifts with grace period, lateness, early leave, overtime threshold, absence rules, excused absence, daily and monthly views, attendance correction requests | Fingerprint device and mobile GPS integration (the source is only recorded), shift rosters and rotations |
 | 3. Leave | Leave types, balances with carry-over, request and approval route (manager, plus HR for more than 2 days or unpaid), backdating rules, public holidays, overlap checks, cancelling approved leave, HR balance adjustments, who-is-away view | Accrual by tenure, accrual by tenure rules, half-day leave |
-| 4. Payroll | Salary components, monthly runs built from attendance, approved overtime and advances, advances with installments, bonus and deduction adjustments with a mandatory reason, staged approval (draft, HR review, finance, final close, paid), locked closed runs, reopen as logged admin exception, payslips with print view, bank transfer CSV | Real Egyptian social insurance and tax tables (rates here are **illustrative**), end-of-service settlement, accounting export |
-| 5. Employee portal | Own profile and contact update, check in / out, leave requests and balances, overtime / correction / advance requests, payslips, notifications | Mobile app |
-| 6. Reporting | Dashboard KPIs and charts, employee, attendance, leave balance, payroll cost and leavers reports with CSV export | Custom report builder, scheduled reports |
-| 7. Integrations (BRD phase 7) | **Not implemented** (government, bank, biometric, accounting systems) | all |
-| 8. Advanced HR (BRD phase 8) | **Not implemented** (recruitment, performance, training, AI features) | all |
+| 4. Payroll | Salary components, monthly runs built from attendance, approved overtime, missions and advances, advances with installments, bonus and deduction adjustments with a mandatory reason, staged approval (draft, HR review, finance, final close, paid), locked closed runs, reopen as logged admin exception, payslips with per-row calculation trace ("why"), compare-with-last-month and print view, what-if simulator (off per company by default), bank transfer CSV | Validation of the Egyptian rates by a specialist (they come from public 2026 sources), accounting export (LedgerHub integration in progress) |
+| 5. Employee portal | Own profile and contact update, check in / out, leave requests and balances, overtime / correction / advance / mission requests, payslips, notifications | Mobile app |
+| 6. Reporting | Dashboard KPIs and charts, employee, attendance, leave balance, payroll cost and leavers reports with CSV export, custom report builder, executive month-over-month summary, approval SLA analytics | Scheduled reports |
+| 7. Integrations (BRD phase 7) | Transactional outbox with dead-lettering, integration registry, LedgerHub event contract v1 ([docs/contracts/v1](docs/contracts/v1)); the LedgerHub link itself is in progress (D2) | Government, bank and biometric integrations |
+| 8. Advanced HR (BRD phase 8) | Performance management (cycles, goals, ratings, calibration, 360, development actions), training enrollment and expiry alerts | Recruitment and AI features |
 
 In-app notifications exist. Email and SMS are not sent.
 
@@ -73,13 +75,13 @@ Nothing about access or approvals is hardcoded to a person.
 src/
   PeopleHub.Domain          entities, business rules (attendance, leave, approvals, payroll), repository port, password hasher
   PeopleHub.Application     use-case services with role and data-scope checks
-  PeopleHub.Infrastructure  EF Core + SQLite, seed data
+  PeopleHub.Infrastructure  EF Core (SQLite locally, PostgreSQL/Neon on hosts, both with migrations), seed data
   PeopleHub.Web             MVC controllers, Razor views, localization, CSS (no frontend build step, no external fonts or scripts)
 tests/
   PeopleHub.Tests           xUnit tests for the domain rules
 ```
 
-- Business rules live in the domain layer and are unit tested (unit and integration tests, 673 in total at the last full run: attendance calculation, leave rules, approval routing, configurable cycles and role-driven permissions, advances, contracts, status changes, payroll calculation and workflow, password hashing).
+- Business rules live in the domain layer and are unit tested (1,034 in CI on 2026-12-04: attendance calculation, leave rules, approval routing, configurable cycles and role-driven permissions, advances, contracts, missions, payroll calculation, trace and simulator, integration contract, status changes, password hashing).
 - Cookie authentication, PBKDF2 password hashing, antiforgery on every POST, permission checks in the application layer (role-to-permission map loaded from the database).
 - English and Arabic UI with a language switch and a right-to-left layout built with CSS logical properties.
 - The Egyptian weekend (Friday and Saturday) and public holidays are excluded from working days.
@@ -99,7 +101,7 @@ dotnet test
 
 ## Deploy
 
-A `Dockerfile` is included (used for the Render free tier). Set `HR_SEED_PASSWORD` for the HR account. The host now runs EF migrations without deleting data. Set POSTGRES_CONNECTION for external PostgreSQL persistence; local SQLite still needs a persistent disk. See OPERATIONS.md.
+A `Dockerfile` is included (used for the Render free tier). Set `HR_SEED_PASSWORD` for the HR account. Staging (peoplehub-staging) and production (peoplehub-ozfw) deploy manually from the Render dashboard; CI must be green on the SHA first. Production connects as the non-owner role `ph_app_rls` with row-level security on, so schema migrations run as the Neon owner before the deploy ([docs/STAGING.md](docs/STAGING.md), [docs/architecture/rls](docs/architecture/rls)). Set POSTGRES_CONNECTION for external PostgreSQL persistence; local SQLite still needs a persistent disk. See OPERATIONS.md.
 
 ## Limits
 
