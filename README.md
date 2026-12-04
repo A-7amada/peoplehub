@@ -112,6 +112,10 @@ A `Dockerfile` is included (used for the Render free tier). Set `HR_SEED_PASSWOR
 
 Employees request a mission (dates, destination, purpose, optional half-day) under Attendance > Missions. It goes manager then HR. An approved mission counts as present in attendance and payroll (no absence deduction, never late). HR can enter missions retroactively with a reason and audit trail. Settings: `Mission.AllowancePerDay` (default 0), `Mission.AllowRetroactiveByHr`, `Mission.AllowHalfDay`, `Mission.CountsAsOvertime` (default off). Stories and test cases: [docs/STORIES-MISSIONS.md](docs/STORIES-MISSIONS.md).
 
+## Explainable payroll and what-if simulator (D1)
+
+Every payslip line stores its full calculation trace (JSON on `PayrollLine.TraceJson`) at run time: basic, allowances, overtime, bonus, mission allowance, absence and late deductions, insurance with floor/cap slices, martyrs fund, income tax with per-bracket slices, advances and other deductions. The slip view shows a per-row "why" breakdown, a compare-with-last-month block with automatic reasons, and the full trace in the print view. The what-if simulator (Payroll > Simulator, PayView, off by default per tenant via `Payroll.SimulatorEnabled`) replays one employee's payroll with changed inputs and shows before/after without writing anything; every run is audit logged. Stories and test cases: [docs/STORIES-DIFFERENTIATORS.md](docs/STORIES-DIFFERENTIATORS.md).
+
 ## Documentation
 
 Index: [BRD v3](docs/BRD-v3.md), [roadmap phases](docs/ROADMAP-PHASES.md), [gap analysis](docs/roadmap-drafts/GAP-ANALYSIS.md), [traceability](docs/TRACEABILITY.md), [architecture blueprint](docs/architecture/BLUEPRINT.md), [ADR index](docs/architecture/adr/README.md), [operations](OPERATIONS.md), [regression](REGRESSION.md).

@@ -4604,6 +4604,9 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                     b.Property<double>("TotalDeductions")
                         .HasColumnType("REAL");
 
+                    b.Property<string>("TraceJson")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EmployeeId");

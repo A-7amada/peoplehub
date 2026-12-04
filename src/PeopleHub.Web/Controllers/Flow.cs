@@ -55,7 +55,7 @@ public class RequestsController(Loc loc, ApprovalService svc, AppClock clock, De
     [RequireStepUp,HttpPost] public Task<IActionResult> Settle(int id) => Do(() => svc.SettleAdvanceAsync(id), "msg.saved", () => RedirectToAction(nameof(Advances)));
 }
 
-public class PayrollController(Loc loc, PayrollService svc, AppClock clock) : BaseController(loc)
+public class PayrollController(Loc loc, PayrollService svc, AppClock clock, PeopleHub.Application.Modules.Payroll.PayrollSimulator sim) : BaseController(loc)
 {
     public async Task<IActionResult> Index()
     {
@@ -96,6 +96,36 @@ public class PayrollController(Loc loc, PayrollService svc, AppClock clock) : Ba
         catch (DomainException ex) { TempData["err"] = L[ex.Message]; return Same(id); }
     }
 
+    // US-D1-004 what-if simulator: reads and computes only, never writes to a run or snapshot.
+    public async Task<IActionResult> Simulate()
+    {
+        try
+        {
+            ViewBag.Enabled = await sim.EnabledAsync();
+            var (emps, depts) = await sim.OptionsAsync();
+            ViewBag.Employees = emps; ViewBag.Departments = depts; ViewBag.Today = clock.Today;
+            return View();
+        }
+        catch (DomainException ex) { TempData["err"] = L[ex.Message]; return RedirectToAction(nameof(Index)); }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Simulate(int employeeId, int departmentId, int year, int month, decimal raisePercent, decimal extraBonus, decimal extraUnpaidDays, decimal extraAllowance)
+    {
+        try
+        {
+            ViewBag.Enabled = await sim.EnabledAsync();
+            var (emps, depts) = await sim.OptionsAsync();
+            ViewBag.Employees = emps; ViewBag.Departments = depts; ViewBag.Today = clock.Today;
+            if (departmentId > 0) ViewBag.DeptResult = await sim.RunDepartmentAsync(departmentId, year, month, raisePercent);
+            else ViewBag.Result = await sim.RunAsync(new(employeeId, year, month, raisePercent, extraBonus, extraUnpaidDays, extraAllowance));
+            return View();
+        }
+        catch (DomainException ex) { TempData["err"] = L[ex.Message]; return RedirectToAction(nameof(Simulate)); }
+    }
+
+    [RequireStepUp, HttpPost] public Task<IActionResult> SimulateToggle(bool on) => Do(() => sim.SetEnabledAsync(on), "msg.saved", () => RedirectToAction(nameof(Simulate)));
+
     [RequireStepUp]
     public async Task<IActionResult> Snapshot(int id)
     {
@@ -107,7 +137,7 @@ public class PayrollController(Loc loc, PayrollService svc, AppClock clock) : Ba
 
     public async Task<IActionResult> Slip(int id, bool print = false)
     {
-        try { var (run, line) = await svc.SlipAsync(id); ViewBag.Run = run; ViewBag.Print = print; return View(line); }
+        try { var (run, line) = await svc.SlipAsync(id); ViewBag.Run = run; ViewBag.Print = print; ViewBag.Trace = PeopleHub.Domain.Entities.PayrollTrace.FromJson(line.TraceJson); var pslip = await svc.PreviousSlipAsync(run, line); ViewBag.Prev = pslip?.Line; ViewBag.PrevPeriod = pslip == null ? "" : $"{pslip.Value.Run.Year}-{pslip.Value.Run.Month:00}"; return View(line); }
         catch (DomainException ex) { TempData["err"] = L[ex.Message]; return RedirectToAction(nameof(MySlips)); }
     }
 }

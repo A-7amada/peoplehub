@@ -187,6 +187,30 @@ public partial class Loc
         A("pay.slipsSub", "Payslips appear after the run is finalized.", "تظهر القسائم بعد الاعتماد النهائي للدورة."); A("pay.print", "Print", "طباعة");
         A("pay.earnings", "Earnings", "المستحقات"); A("pay.deductionsTitle", "Deductions", "الخصومات"); A("pay.late", "Late", "تأخير"); A("pay.absence", "Absence days", "أيام الغياب");
         A("pay.watermark", "Demo payslip with fictional data. Not a real document.", "قسيمة تجريبية ببيانات وهمية. ليست مستنداً حقيقياً.");
+        // US-D1-001..005 explainable payroll + what-if simulator
+        A("pay.experimental", "Experimental: rates and brackets need legal review. Not legal advice.", "تجريبي: النسب والشرائح تحتاج مراجعة قانونية. ليست استشارة قانونية.");
+        A("pay.why", "Why this amount", "لماذا هذا المبلغ"); A("pay.trace.inputs", "Inputs", "المدخلات"); A("pay.trace.formula", "How it is calculated", "طريقة الحساب");
+        A("pay.traceTitle", "Full calculation trail", "سجل الحساب الكامل"); A("pay.compare", "Compared with last month", "مقارنة بالشهر الماضي"); A("pay.thisMonth", "This month", "هذا الشهر"); A("pay.compareSame", "No change in the main inputs.", "لا تغيير في المدخلات الرئيسية.");
+        A("pay.mission", "Mission allowance", "بدل المأموريات"); A("pay.component", "Component", "البند"); A("pay.amount", "Amount", "المبلغ");
+        A("pay.why.basic", "Basic changed {0} -> {1}.", "تغيّر الأساسي {0} -> {1}.");
+        A("pay.why.allowances", "Allowances changed {0} -> {1}.", "تغيّرت البدلات {0} -> {1}.");
+        A("pay.why.bonus", "Bonus changed {0} -> {1}.", "تغيّرت المكافأة {0} -> {1}.");
+        A("pay.why.absence", "Absence days changed {0} -> {1}.", "تغيّرت أيام الغياب {0} -> {1}.");
+        A("pay.why.mission", "Mission days changed {0} -> {1}.", "تغيّرت أيام المأموريات {0} -> {1}.");
+        A("pay.why.overtime", "Overtime hours changed {0} -> {1}.", "تغيّرت ساعات الإضافي {0} -> {1}.");
+        A("pay.why.late", "Late minutes changed {0} -> {1}.", "تغيّرت دقائق التأخير {0} -> {1}.");
+        A("pay.why.advance", "Advance installment changed {0} -> {1}.", "تغيّر قسط السلفة {0} -> {1}.");
+        A("sim.title", "What-if simulator", "محاكي ماذا لو"); A("sim.sub", "Try a raise, bonus, unpaid days or a new allowance and see the net change before any run. Nothing here is saved.", "جرّب علاوة أو مكافأة أو أياماً بدون أجر أو بدلاً جديداً وشاهد التغيّر في الصافي قبل أي دورة. لا يُحفظ أي شيء هنا.");
+        A("sim.off", "The simulator is off for this company. An admin can switch it on here.", "المحاكي متوقف لهذه الشركة. يمكن للمسؤول تشغيله من هنا.");
+        A("sim.enable", "Enable the simulator", "تشغيل المحاكي"); A("sim.disable", "Disable the simulator", "إيقاف المحاكي");
+        A("sim.inputs", "Scenario", "السيناريو"); A("sim.employee", "Employee", "الموظف"); A("sim.department", "Or a whole department (raise only)", "أو إدارة كاملة (علاوة فقط)"); A("sim.noDept", "Single employee", "موظف واحد");
+        A("sim.raise", "Raise %", "نسبة العلاوة %"); A("sim.bonus", "Extra bonus", "مكافأة إضافية"); A("sim.unpaid", "Extra unpaid days", "أيام إضافية بدون أجر"); A("sim.allowance", "New monthly allowance", "بدل شهري جديد");
+        A("sim.run", "Simulate", "حاكِ"); A("sim.result", "Before / after", "قبل / بعد"); A("sim.before", "Before", "قبل"); A("sim.after", "After", "بعد"); A("sim.netChange", "Net change", "التغيّر في الصافي");
+        A("sim.traceAfter", "Why the after-figure", "لماذا نتيجة ما بعد");
+        A("sim.deptResult", "Department estimate", "تقدير الإدارة"); A("sim.deptLine", "{0} employees: total net {1} -> {2} ({3:+0.00;-0.00}).", "{0} موظفاً: إجمالي الصافي {1} -> {2} ({3:+0.00;-0.00}).");
+        A("sim.estimate", "Estimate only, from the same calculator as payroll. Experimental: not legal advice. Nothing is saved; the request itself is recorded in the audit log.", "تقدير فقط، بنفس حاسبة الرواتب. تجريبي: ليست استشارة قانونية. لا يُحفظ أي شيء؛ ويُسجَّل الطلب نفسه في سجل التدقيق.");
+        A("err.simulatorOff", "The simulator is off for this company.", "المحاكي متوقف لهذه الشركة.");
+        A("pay.year", "Year", "السنة"); A("pay.month", "Month", "الشهر"); A("att.days", "days", "أيام");
 
         // reports / system
         A("rep.sub", "Pick a report, filter the period and export to CSV.", "اختر تقريراً وحدد الفترة وصدّره بصيغة CSV.");

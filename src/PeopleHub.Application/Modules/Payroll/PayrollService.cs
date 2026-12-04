@@ -104,7 +104,7 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
             if (factor != 1m) allowances = PayrollCalculator.Round(allowances * factor);
             manual.TryGetValue(e.Id, out var m);
             var line = new PayrollLine { RunId = run.Id, EmployeeId = e.Id, Employee = e, OvertimeHours = s.OvertimeWeightedHours, AdjustmentNote = m.Note, EmployeeCodeSnapshot=e.Code,EmployeeNameSnapshot=e.FullName,EmployeeNameArSnapshot=e.FullNameAr,DepartmentSnapshot=e.Department?.Name ?? "",DepartmentArSnapshot=e.Department?.NameAr ?? "",CostCenterSnapshot=e.Department?.CostCenter ?? "",BankSnapshot=e.BankName,IbanSnapshot=e.Iban,FixedDeduction=fixedDed };
-            PayrollCalculator.Apply(line, new PayrollInput(basic, allowances, 0, m.Bonus, s.DeductibleDays, s.LateMinutes, s.OvertimeWeightedHours, inst, fixedDed + m.Other, s.MissionDays, PayrollCalculator.Round(s.MissionDays * missionAllowance)), PayrollCalculator.PackFor(run.Year, run.Month));
+            line.TraceJson = PayrollCalculator.ApplyTraced(line, new PayrollInput(basic, allowances, 0, m.Bonus, s.DeductibleDays, s.LateMinutes, s.OvertimeWeightedHours, inst, fixedDed + m.Other, s.MissionDays, PayrollCalculator.Round(s.MissionDays * missionAllowance)), PayrollCalculator.PackFor(run.Year, run.Month)).ToJson();
             repo.Add(line);
         }
     }
@@ -142,7 +142,7 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
         if (string.IsNullOrWhiteSpace(note)) throw new DomainException("err.reasonRequired");
         var fixedDed = string.IsNullOrEmpty(l.EmployeeCodeSnapshot) ? (await repo.ToListAsync(repo.Query<EmployeeSalaryComponent>().Where(c=>c.EmployeeId==l.EmployeeId))).Where(c=>c.Component?.Type==ComponentType.Deduction).Sum(c=>c.Amount) : l.FixedDeduction;
         var before = $"bonus {l.Bonus}, other {l.OtherDeduction}, net {l.Net}";
-        PayrollCalculator.Apply(l, new PayrollInput(l.Basic, l.Allowances, 0, bonus, l.AbsentDays, l.LateMinutes, l.OvertimeHours, l.AdvanceInstallment, fixedDed + otherDeduction, l.MissionDays, l.MissionAllowance), PayrollCalculator.PackFor(run.Year, run.Month));
+        l.TraceJson = PayrollCalculator.ApplyTraced(l, new PayrollInput(l.Basic, l.Allowances, 0, bonus, l.AbsentDays, l.LateMinutes, l.OvertimeHours, l.AdvanceInstallment, fixedDed + otherDeduction, l.MissionDays, l.MissionAllowance), PayrollCalculator.PackFor(run.Year, run.Month)).ToJson();
         l.AdjustmentNote = note.Trim();
         await repo.SaveAsync(); await SnapshotAsync(run,"Adjusted");
         audit.Log("Adjust", "PayrollLine", lineId, $"{before} -> bonus {bonus}, other {otherDeduction}, net {l.Net}; {note}");
@@ -342,5 +342,15 @@ public class PayrollService(IRepository repo, ICurrentUser me, AuditService audi
         if (!own && !me.Can(Perm.PaySlips)) throw new DomainException("err.forbidden");
         if (own && !r.IsLocked) throw new DomainException("err.forbidden");
         return (r, l);
+    }
+
+    /// <summary>US-D1-002: the line of the latest earlier finalized/paid run for the same employee, for the "compared with last month" block. Null when there is none.</summary>
+    public async Task<(PayrollRun Run, PayrollLine Line)?> PreviousSlipAsync(PayrollRun run, PayrollLine line)
+    {
+        var prev = (await repo.ToListAsync(repo.Query<PayrollRun>().Where(r => r.Status == PayrollStatus.Finalized || r.Status == PayrollStatus.Paid)))
+            .Where(r => r.Year * 12 + r.Month < run.Year * 12 + run.Month).OrderByDescending(r => r.Year * 12 + r.Month).ThenByDescending(r => r.Id).FirstOrDefault();
+        if (prev == null) return null;
+        var l = await repo.FirstOrDefaultAsync(repo.Query<PayrollLine>().Where(x => x.RunId == prev.Id && x.EmployeeId == line.EmployeeId));
+        return l == null ? null : (prev, l);
     }
 }

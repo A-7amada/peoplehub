@@ -9,6 +9,7 @@ public static class PayrollModule
         s.AddScoped<PeopleHub.Application.Modules.Payroll.PayrollJournals>();
         s.AddScoped<PeopleHub.Application.Modules.Payroll.PayrollAdjustments>();
         s.AddScoped<PeopleHub.Application.Modules.Payroll.PayrollAnomalies>();
+        s.AddScoped<PeopleHub.Application.Modules.Payroll.PayrollSimulator>();
         s.AddScoped<PeopleHub.Application.Modules.Payroll.SalaryStructures>();
         s.AddScoped<PeopleHub.Application.Modules.Payroll.BankReconciliation>();
         return s;

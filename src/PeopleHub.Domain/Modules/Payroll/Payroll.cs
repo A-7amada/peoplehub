@@ -154,6 +154,8 @@ public class PayrollLine
     /// <summary>MIS-004: mission allowance (days x daily allowance, included in Gross and so taxed like other earnings). 0 when the setting is off.</summary>
     public decimal MissionAllowance { get; set; }
     public string? AdjustmentNote { get; set; }
+    /// <summary>US-D1-001: the calculation steps that produced this line, written at run time. Null on lines from before the trace shipped; a locked run is never recomputed.</summary>
+    public string? TraceJson { get; set; }
 }
 
 public record PayrollInput(decimal Basic, decimal Allowances, decimal OvertimeValueBase, decimal Bonus, decimal AbsentDays,
@@ -207,28 +209,68 @@ public static class PayrollCalculator
 
     public static void Apply(PayrollLine l, PayrollInput i) => Apply(l, i, EgyptPack.Y2026);
 
-    public static void Apply(PayrollLine l, PayrollInput i, ICountryPack pack)
+    public static void Apply(PayrollLine l, PayrollInput i, ICountryPack pack) => ApplyTraced(l, i, pack);
+
+    /// <summary>US-D1-001: the same calculation as Apply (one code path, identical totals), also returning the step-by-step trace.</summary>
+    public static PayrollTrace ApplyTraced(PayrollLine l, PayrollInput i, ICountryPack pack)
     {
+        var entries = new List<TraceEntry>();
         var daily = i.Basic / DaysPerMonth;
         var hourly = daily / HoursPerDay;
         l.Basic = Round(i.Basic);
+        entries.Add(new("basic", $"basic {i.Basic:0.00}", "monthly basic (prorated on joining/leaving)", null, l.Basic));
         l.Allowances = Round(i.Allowances);
+        entries.Add(new("allowances", $"allowances {i.Allowances:0.00}", "sum of fixed earning components", null, l.Allowances));
         l.Overtime = Round(i.OvertimeWeightedHours * hourly);
+        entries.Add(new("overtime", $"{i.OvertimeWeightedHours:0.##} weighted h x hourly {hourly:0.00}", "weighted hours x basic/30/8", null, l.Overtime));
         l.Bonus = Round(i.Bonus);
+        entries.Add(new("bonus", $"bonus {i.Bonus:0.00}", "approved or manual bonus", null, l.Bonus));
         l.MissionDays = i.MissionDays;
         l.MissionAllowance = Round(i.MissionAllowance);
+        entries.Add(new("missionAllowance", $"{i.MissionDays:0.##} mission days, allowance {i.MissionAllowance:0.00}", "mission days x daily allowance (0 = off); mission days are never absence", null, l.MissionAllowance));
         l.Gross = l.Basic + l.Allowances + l.Overtime + l.Bonus + l.MissionAllowance;
         l.AbsentDays = i.AbsentDays;
-        l.LateMinutes = i.LateMinutes;
         l.AbsenceDeduction = Round(i.AbsentDays * daily);
+        entries.Add(new("absence", $"{i.AbsentDays:0.##} days x daily {daily:0.00}", "deductible days x basic/30", null, l.AbsenceDeduction));
+        l.LateMinutes = i.LateMinutes;
         l.LateDeduction = Round(i.LateMinutes * (hourly / 60m));
-        l.Insurance = InsuranceOf(i.Basic + i.Allowances, pack);
+        entries.Add(new("late", $"{i.LateMinutes} min x minute rate {hourly / 60m:0.0000}", "late minutes x basic/30/8/60", null, l.LateDeduction));
+        var wage = i.Basic + i.Allowances;
+        var clamped = Math.Min(Math.Max(wage, pack.InsuranceMin), pack.InsuranceCap);
+        l.Insurance = Round(clamped * pack.InsuranceRate);
+        var insSlices = new List<TraceSlice> { new($"insurable wage (basic + allowances) = {wage:0.00}", wage) };
+        if (wage < pack.InsuranceMin) insSlices.Add(new($"below the floor, raised to {pack.InsuranceMin:0.00}", pack.InsuranceMin));
+        else if (wage > pack.InsuranceCap) insSlices.Add(new($"above the cap, limited to {pack.InsuranceCap:0.00}", pack.InsuranceCap));
+        else insSlices.Add(new($"inside [{pack.InsuranceMin:0.00}, {pack.InsuranceCap:0.00}], used as is", clamped));
+        insSlices.Add(new($"{clamped:0.00} x {pack.InsuranceRate * 100m:0.##}%", l.Insurance));
+        entries.Add(new("insurance", $"{pack.InsuranceRate * 100m:0.##}% of {clamped:0.00}", "rate x clamp(basic + allowances, min, cap)", insSlices, l.Insurance));
         l.Martyrs = Round(l.Gross * pack.MartyrsRate);
+        entries.Add(new("martyrs", $"{pack.MartyrsRate * 100m:0.###}% x gross {l.Gross:0.00}", "martyrs fund rate x gross", null, l.Martyrs));
         var taxable = l.Gross - l.AbsenceDeduction - l.LateDeduction - l.Insurance - pack.AnnualExemption / 12m;
         l.Tax = Tax(taxable, pack);
+        var annual = Math.Max(0, taxable) * 12m;
+        var taxSlices = new List<TraceSlice> { new($"monthly taxable = gross - absence - late - insurance - exemption {pack.AnnualExemption / 12m:0.00} = {taxable:0.00}", taxable) };
+        if (annual > 0)
+        {
+            decimal prev = 0;
+            foreach (var (upTo, rate) in pack.TaxSlabs)
+            {
+                if (annual > prev)
+                {
+                    var slice = (Math.Min(annual, upTo) - prev) * rate;
+                    taxSlices.Add(new($"{(prev / 12m):N0}-{(upTo == decimal.MaxValue ? "..." : (upTo / 12m).ToString("N0"))} monthly x {rate * 100m:0.###}% = {slice / 12m:0.00}/mo", slice));
+                }
+                prev = upTo;
+            }
+        }
+        else taxSlices.Add(new("no taxable income", 0));
+        entries.Add(new("tax", $"annual {annual:0.00} across brackets / 12", "annual brackets on (taxable x 12), divided by 12", taxSlices, l.Tax));
         l.AdvanceInstallment = Round(i.AdvanceInstallment);
+        entries.Add(new("advance", $"installment {i.AdvanceInstallment:0.00}", "approved advance installments due this month", null, l.AdvanceInstallment));
         l.OtherDeduction = Round(i.OtherDeduction);
+        entries.Add(new("other", $"other {i.OtherDeduction:0.00}", "fixed deduction components and manual deductions", null, l.OtherDeduction));
         l.TotalDeductions = l.LateDeduction + l.AbsenceDeduction + l.Insurance + l.Martyrs + l.Tax + l.AdvanceInstallment + l.OtherDeduction;
         l.Net = l.Gross - l.TotalDeductions;
+        return new(pack.Country, pack.EffectiveFrom.ToString("yyyy-MM-dd"), entries);
     }
 }

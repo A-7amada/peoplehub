@@ -1,8 +1,58 @@
 @model PayrollLine
-@{ var run = (PayrollRun)ViewBag.Run; ViewData["Title"] = T["pay.slip"]; var e = Model.Employee!; string F(decimal v) => v.ToString("N2"); }
+@{ var run = (PayrollRun)ViewBag.Run; ViewData["Title"] = T["pay.slip"]; var e = Model.Employee!; string F(decimal v) => v.ToString("N2");
+   var trace = (PayrollTrace?)ViewBag.Trace; var prev = (PayrollLine?)ViewBag.Prev;
+   TraceEntry? Tr(string c) => trace?.Entries.FirstOrDefault(x => x.Component == c);
+   var reasons = new List<string>();
+   if (prev != null)
+   {
+     if (prev.Basic != Model.Basic) reasons.Add(string.Format(T["pay.why.basic"], F(prev.Basic), F(Model.Basic)));
+     if (prev.Allowances != Model.Allowances) reasons.Add(string.Format(T["pay.why.allowances"], F(prev.Allowances), F(Model.Allowances)));
+     if (prev.Bonus != Model.Bonus) reasons.Add(string.Format(T["pay.why.bonus"], F(prev.Bonus), F(Model.Bonus)));
+     if (prev.AbsentDays != Model.AbsentDays) reasons.Add(string.Format(T["pay.why.absence"], prev.AbsentDays, Model.AbsentDays));
+     if (prev.MissionDays != Model.MissionDays) reasons.Add(string.Format(T["pay.why.mission"], prev.MissionDays, Model.MissionDays));
+     if (prev.OvertimeHours != Model.OvertimeHours) reasons.Add(string.Format(T["pay.why.overtime"], prev.OvertimeHours, Model.OvertimeHours));
+     if (prev.LateMinutes != Model.LateMinutes) reasons.Add(string.Format(T["pay.why.late"], prev.LateMinutes, Model.LateMinutes));
+     if (prev.AdvanceInstallment != Model.AdvanceInstallment) reasons.Add(string.Format(T["pay.why.advance"], F(prev.AdvanceInstallment), F(Model.AdvanceInstallment)));
+   }
+   var earnings = new List<(string Label, string Comp, decimal Amount, string? Extra)>
+   {
+     (T["pay.basic"], "basic", Model.Basic, null),
+     (T["pay.allowances"], "allowances", Model.Allowances, null),
+     (T["pay.overtime"], "overtime", Model.Overtime, $"{Model.OvertimeHours:0.#}h"),
+     (T["pay.bonus"], "bonus", Model.Bonus, null),
+   };
+   if (Model.MissionDays > 0) earnings.Add((T["pay.mission"], "missionAllowance", Model.MissionAllowance, $"{Model.MissionDays:0.#} {T["att.days"]}"));
+   var deductions = new List<(string Label, string Comp, decimal Amount, string? Extra)>
+   {
+     (T["pay.late"], "late", Model.LateDeduction, $"{Model.LateMinutes} {T["att.min"]}"),
+     (T["pay.absence"], "absence", Model.AbsenceDeduction, $"{Model.AbsentDays}"),
+     (T["pay.insurance"], "insurance", Model.Insurance, null),
+     (T.IsAr ? "صندوق الشهداء (0.05%)" : "Martyrs fund (0.05%)", "martyrs", Model.Martyrs, null),
+     (T["pay.tax"], "tax", Model.Tax, null),
+     (T["pay.advance"], "advance", Model.AdvanceInstallment, null),
+     (T["pay.other"], "other", Model.OtherDeduction, null),
+   }; }
+<style>.why summary{cursor:pointer;font-size:.8rem}.why .why-b{font-size:.8rem;color:var(--ink3);padding:4px 8px}.why .why-b li{margin-inline-start:14px}.print-only{display:none}@@media print{.print-only{display:block!important}}</style>
 <div class="page-head no-print"><div><h1>@T["pay.slip"] @run.Year-@run.Month.ToString("00")</h1></div><div class="actions"><button class="btn" onclick="window.print()">@Ui.Icon("print", 16) @T["pay.print"]</button></div></div>
 <div class="slip"><div class="slip-h"><div><div style="font-size:1.3rem;font-weight:700">PeopleHub Demo Co.</div><div style="opacity:.8">@T["pay.slip"] · @run.Year-@run.Month.ToString("00")</div></div>
  <div style="text-align:end"><div style="font-weight:700">@(string.IsNullOrEmpty(Model.EmployeeNameSnapshot)?T.Name(e.FullName,e.FullNameAr):T.Name(Model.EmployeeNameSnapshot,Model.EmployeeNameArSnapshot))</div><div style="opacity:.8">@(string.IsNullOrEmpty(Model.EmployeeCodeSnapshot)?e.Code:Model.EmployeeCodeSnapshot) · @(string.IsNullOrEmpty(Model.DepartmentSnapshot)?T.Name(e.Department!.Name,e.Department.NameAr):T.Name(Model.DepartmentSnapshot,Model.DepartmentArSnapshot))</div></div></div>
-<div class="slip-b"><div><h3 class="mb8">@T["pay.earnings"]</h3><table><tr><td>@T["pay.basic"]</td><td class="num">@F(Model.Basic)</td></tr><tr><td>@T["pay.allowances"]</td><td class="num">@F(Model.Allowances)</td></tr><tr><td>@T["pay.overtime"] (@Model.OvertimeHours.ToString("0.#")h)</td><td class="num">@F(Model.Overtime)</td></tr><tr><td>@T["pay.bonus"]</td><td class="num">@F(Model.Bonus)</td></tr><tr><td><b>@T["pay.gross"]</b></td><td class="num"><b>@F(Model.Gross)</b></td></tr></table></div>
-<div><h3 class="mb8">@T["pay.deductionsTitle"]</h3><table><tr><td>@T["pay.late"] (@Model.LateMinutes @T["att.min"])</td><td class="num">@F(Model.LateDeduction)</td></tr><tr><td>@T["pay.absence"] (@Model.AbsentDays)</td><td class="num">@F(Model.AbsenceDeduction)</td></tr><tr><td>@T["pay.insurance"]</td><td class="num">@F(Model.Insurance)</td></tr><tr><td>@(T.IsAr ? "صندوق الشهداء (0.05%)" : "Martyrs fund (0.05%)")</td><td class="num">@F(Model.Martyrs)</td></tr><tr><td>@T["pay.tax"]</td><td class="num">@F(Model.Tax)</td></tr><tr><td>@T["pay.advance"]</td><td class="num">@F(Model.AdvanceInstallment)</td></tr><tr><td>@T["pay.other"]</td><td class="num">@F(Model.OtherDeduction)</td></tr><tr><td><b>@T["pay.deductions"]</b></td><td class="num"><b>@F(Model.TotalDeductions)</b></td></tr></table></div></div>
-<div class="slip-net"><span>@T["pay.net"]</span><span class="num">EGP @F(Model.Net)</span></div><div class="watermark">@T["pay.watermark"]</div></div>
+<div class="slip-b"><div><h3 class="mb8">@T["pay.earnings"]</h3><table>
+@foreach (var r in earnings) { var t = Tr(r.Comp); <tr><td>@r.Label@(r.Extra != null ? $" ({r.Extra})" : "")
+ @if (t != null) { <details class="why"><summary>@T["pay.why"]</summary><div class="why-b"><div><b>@T["pay.trace.inputs"]:</b> @t.Inputs</div><div><b>@T["pay.trace.formula"]:</b> @t.Formula</div>@if (t.Slices != null) { <ul>@foreach (var s in t.Slices) { <li>@s.Text</li> }</ul> }</div></details> }
+</td><td class="num">@F(r.Amount)</td></tr> }
+<tr><td><b>@T["pay.gross"]</b></td><td class="num"><b>@F(Model.Gross)</b></td></tr></table></div>
+<div><h3 class="mb8">@T["pay.deductionsTitle"]</h3><table>
+@foreach (var r in deductions) { var t = Tr(r.Comp); <tr><td>@r.Label@(r.Extra != null ? $" ({r.Extra})" : "")
+ @if (t != null) { <details class="why"><summary>@T["pay.why"]</summary><div class="why-b"><div><b>@T["pay.trace.inputs"]:</b> @t.Inputs</div><div><b>@T["pay.trace.formula"]:</b> @t.Formula</div>@if (t.Slices != null) { <ul>@foreach (var s in t.Slices) { <li>@s.Text</li> }</ul> }</div></details> }
+</td><td class="num">@F(r.Amount)</td></tr> }
+<tr><td><b>@T["pay.deductions"]</b></td><td class="num"><b>@F(Model.TotalDeductions)</b></td></tr></table></div></div>
+<div class="slip-net"><span>@T["pay.net"]</span><span class="num">EGP @F(Model.Net)</span></div>
+@if (prev != null) { <div class="card" style="margin:12px 18px"><div class="card-h"><h2>@T["pay.compare"]</h2></div><div class="card-b">
+ <table class="tbl"><thead><tr><th></th><th class="right">@ViewBag.PrevPeriod</th><th class="right">@T["pay.thisMonth"]</th></tr></thead><tbody>
+ <tr><td>@T["pay.gross"]</td><td class="num">@F(prev.Gross)</td><td class="num">@F(Model.Gross)</td></tr>
+ <tr><td>@T["pay.deductions"]</td><td class="num">@F(prev.TotalDeductions)</td><td class="num">@F(Model.TotalDeductions)</td></tr>
+ <tr><td><b>@T["pay.net"]</b></td><td class="num"><b>@F(prev.Net)</b></td><td class="num"><b>@F(Model.Net)</b></td></tr></tbody></table>
+ @if (reasons.Count > 0) { <ul style="margin-top:8px">@foreach (var r in reasons) { <li>@r</li> }</ul> } else { <p class="muted">@T["pay.compareSame"]</p> }
+</div></div> }
+@if (trace != null) { <div class="print-only" style="padding:0 18px 12px"><h3>@T["pay.traceTitle"] (@trace.Pack · @trace.PackEffectiveFrom)</h3><table style="width:100%;font-size:.8rem">@foreach (var t2 in trace.Entries) { <tr><td>@t2.Component</td><td>@t2.Inputs — @t2.Formula</td><td class="num">@F(t2.Result)</td></tr> }</table></div> }
+<div class="watermark">@T["pay.watermark"]</div><div class="watermark">@T["pay.experimental"]</div></div>

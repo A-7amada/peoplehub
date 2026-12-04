@@ -1,0 +1,54 @@
+@{ ViewData["Title"] = T["sim.title"]; bool enabled = (bool)ViewBag.Enabled; var emps = (List<(int Id, string Code, string Name)>)ViewBag.Employees; var depts = (List<(int Id, string Name)>)ViewBag.Departments; var today = (DateTime)ViewBag.Today;
+   var res = (PeopleHub.Application.Modules.Payroll.SimulatorResult?)ViewBag.Result; string F(decimal v) => v.ToString("N2"); }
+<div class="page-head"><div><h1>@T["sim.title"]</h1><p class="muted">@T["sim.sub"]</p></div></div>
+@if (!enabled)
+{
+  <div class="card"><div class="card-b"><p>@T["sim.off"]</p>
+  @if (Me.Can(Perm.AdmSettings)) { <form method="post" action="/Payroll/SimulateToggle" asp-antiforgery="true"><input type="hidden" name="on" value="true"><button class="btn btn-primary">@T["sim.enable"]</button></form> }
+  </div></div>
+}
+else
+{
+  @if (Me.Can(Perm.AdmSettings)) { <form method="post" action="/Payroll/SimulateToggle" asp-antiforgery="true" class="no-print" style="margin-bottom:10px"><input type="hidden" name="on" value="false"><button class="btn btn-sm">@T["sim.disable"]</button></form> }
+  <div class="card"><div class="card-h"><h2>@T["sim.inputs"]</h2></div><div class="card-b">
+  <form method="post" action="/Payroll/Simulate" asp-antiforgery="true" class="form-grid">
+    <div class="field"><label>@T["sim.employee"]</label><select name="employeeId">@foreach (var x in emps) { <option value="@x.Id">@x.Code · @x.Name</option> }</select></div>
+    <div class="field"><label>@T["sim.department"]</label><select name="departmentId"><option value="0">@T["sim.noDept"]</option>@foreach (var d in depts) { <option value="@d.Id">@d.Name</option> }</select></div>
+    <div class="field"><label>@T["pay.year"]</label><input type="number" name="year" value="@today.Year" min="2000" max="9998"></div>
+    <div class="field"><label>@T["pay.month"]</label><input type="number" name="month" value="@today.Month" min="1" max="12"></div>
+    <div class="field"><label>@T["sim.raise"]</label><input type="number" step="0.1" name="raisePercent" value="10" min="-50" max="100"></div>
+    <div class="field"><label>@T["sim.bonus"]</label><input type="number" step="0.01" name="extraBonus" value="0" min="0" max="1000000"></div>
+    <div class="field"><label>@T["sim.unpaid"]</label><input type="number" step="0.5" name="extraUnpaidDays" value="0" min="0" max="30"></div>
+    <div class="field"><label>@T["sim.allowance"]</label><input type="number" step="0.01" name="extraAllowance" value="0" min="0" max="1000000"></div>
+    <div class="field"><label>&nbsp;</label><button class="btn btn-primary">@T["sim.run"]</button></div>
+  </form>
+  <p class="muted small">@T["sim.estimate"]</p>
+  </div></div>
+
+  @if (ViewBag.DeptResult != null) { var d = ((int Count, decimal NetBefore, decimal NetAfter))ViewBag.DeptResult;
+    <div class="card"><div class="card-h"><h2>@T["sim.deptResult"]</h2></div><div class="card-b">
+    <p>@string.Format(T["sim.deptLine"], d.Count, F(d.NetBefore), F(d.NetAfter), F(d.NetAfter - d.NetBefore))</p>
+    <p class="muted small">@T["sim.estimate"]</p></div></div> }
+
+  @if (res != null)
+  {
+    <div class="card"><div class="card-h"><h2>@T["sim.result"] <span class="chip chip-violet">@res.PackLabel</span></h2></div><div class="card-b">
+    <table class="tbl"><thead><tr><th></th><th class="right">@T["sim.before"]</th><th class="right">@T["sim.after"]</th></tr></thead><tbody>
+    <tr><td>@T["pay.gross"]</td><td class="num">@F(res.Before.Gross)</td><td class="num">@F(res.After.Gross)</td></tr>
+    <tr><td>@T["pay.insurance"]</td><td class="num">@F(res.Before.Insurance)</td><td class="num">@F(res.After.Insurance)</td></tr>
+    <tr><td>@T["pay.tax"]</td><td class="num">@F(res.Before.Tax)</td><td class="num">@F(res.After.Tax)</td></tr>
+    <tr><td>@T["pay.deductions"]</td><td class="num">@F(res.Before.TotalDeductions)</td><td class="num">@F(res.After.TotalDeductions)</td></tr>
+    <tr><td><b>@T["pay.net"]</b></td><td class="num"><b>@F(res.Before.Net)</b></td><td class="num"><b>@F(res.After.Net)</b></td></tr>
+    <tr><td><b>@T["sim.netChange"]</b></td><td></td><td class="num"><b>@F(res.After.Net - res.Before.Net)</b></td></tr></tbody></table>
+
+    <h3 style="margin-top:14px">@T["sim.traceAfter"]</h3>
+    <table class="tbl"><thead><tr><th>@T["pay.component"]</th><th>@T["pay.trace.inputs"]</th><th>@T["pay.trace.formula"]</th><th class="right">@T["pay.amount"]</th></tr></thead><tbody>
+    @foreach (var t in res.AfterTrace.Entries)
+    {
+      <tr><td>@t.Component</td><td>@t.Inputs<br>@if (t.Slices != null) { foreach (var s in t.Slices) { <span class="muted small">@s.Text<br></span> } }</td><td>@t.Formula</td><td class="num">@F(t.Result)</td></tr>
+    }
+    </tbody></table>
+    <p class="muted small">@T["sim.estimate"]</p>
+    </div></div>
+  }
+}
