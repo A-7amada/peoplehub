@@ -3,6 +3,9 @@ namespace PeopleHub.Domain.Entities;
 public enum AttendanceStatus { Present = 0, Late = 1, Absent = 2 }
 public enum AttendanceSource { Manual = 0, Fingerprint = 1, MobileApp = 2, Remote = 3 }
 
+/// <summary>US-RW-008: location proof result on a remote-day punch. Never blocks check-in and never creates a deduction.</summary>
+public enum LocationCheck { NotChecked = 0, Verified = 1, Unverified = 2 }
+
 public class Shift
 {
     public int Id { get; set; }
@@ -84,6 +87,13 @@ public class AttendanceRecord
     public int WorkedMinutes { get; set; }
     public int OvertimeMinutes { get; set; }
     public AttendanceStatus Status { get; set; }
+    /// <summary>US-RW-008: location proof outcome for remote punches (match/no-match only by default).</summary>
+    public LocationCheck LocationCheck { get; set; } = LocationCheck.NotChecked;
+    /// <summary>Coarse distance band ceiling in meters (100/250/500/1000/25000) for GPS mode; never raw coordinates by default.</summary>
+    public int? LocationDistanceBandM { get; set; }
+    /// <summary>Raw IP or "lat,lon", stored only when the company opted in (Remote.KeepRawLocation) and purged after the retention window.</summary>
+    public string? LocationRaw { get; set; }
+    public DateTime? LocationAt { get; set; }
     public bool IsExcused { get; set; }
     public string? ExcuseNote { get; set; }
 

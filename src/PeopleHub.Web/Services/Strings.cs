@@ -110,7 +110,7 @@ public partial class Loc
         // dashboard
         A("dash.welcome", "Welcome", "أهلاً"); A("dash.scopeCompany", "Company view", "عرض الشركة"); A("dash.scopeTeam", "Your team view", "عرض فريقك");
         A("dash.headcount", "Active employees", "الموظفون النشطون"); A("dash.presentToday", "Present today", "حاضرون اليوم");
-        A("dash.onLeave", "On leave today", "في إجازة اليوم"); A("dash.remoteToday", "Remote today", "يعمل عن بعد اليوم"); A("dash.pending", "Waiting for your approval", "بانتظار موافقتك");
+        A("dash.onLeave", "On leave today", "في إجازة اليوم"); A("notif.remoteTomorrow", "You work remotely tomorrow - remember to check in", "غداً تعمل عن بعد، لا تنس تسجيل الحضور"); A("notif.remoteDigest", "Team members working remotely tomorrow", "أعضاء فريقك يعملون عن بعد غداً"); A("dash.remoteToday", "Remote today", "يعمل عن بعد اليوم"); A("dash.pending", "Waiting for your approval", "بانتظار موافقتك");
         A("dash.payroll", "Monthly base payroll", "إجمالي الأساسي الشهري");
         A("dash.attTrend", "Attendance rate", "نسبة الحضور"); A("dash.last7", "Last 7 working days", "آخر 7 أيام عمل");
         A("dash.byDept", "People by department", "الموظفون حسب الإدارة"); A("dash.payTrend", "Payroll cost", "تكلفة الرواتب");
@@ -169,7 +169,7 @@ public partial class Loc
         A("req.mine", "My requests", "طلباتي"); A("req.inbox", "Waiting for me", "بانتظاري"); A("req.all", "All visible", "كل المتاح");
         A("req.employee", "Employee", "الموظف"); A("req.details", "Details", "التفاصيل"); A("req.progress", "Approval path", "مسار الموافقة");
         A("req.approve", "Approve", "موافقة"); A("req.reject", "Reject", "رفض"); A("req.cancel", "Cancel", "إلغاء"); A("req.advances", "Advances", "السلف");
-        A("req.kind.Leave", "Leave", "إجازة"); A("req.kind.Overtime", "Overtime", "وقت إضافي"); A("req.kind.Correction", "Attendance correction", "تصحيح حضور"); A("req.kind.Advance", "Salary advance", "سلفة"); A("req.kind.Mission", "Mission", "مأمورية"); A("req.kind.Remote", "Remote work", "عمل عن بعد");
+        A("req.kind.Leave", "Leave", "إجازة"); A("req.kind.Overtime", "Overtime", "وقت إضافي"); A("req.kind.Correction", "Attendance correction", "تصحيح حضور"); A("req.kind.Advance", "Salary advance", "سلفة"); A("req.kind.Mission", "Mission", "مأمورية"); A("req.kind.Remote", "Remote work", "عمل عن بعد"); A("err.remoteIps", "Check the allowed IPs/CIDR ranges", "راجع عناوين IP / نطاقات CIDR المسموحة");
         A("adv.sub", "Salary advances are repaid in monthly installments through payroll.", "تُسدد السلف بأقساط شهرية عبر الرواتب.");
         A("adv.installments", "Installments", "الأقساط"); A("adv.repaid", "Repaid", "المسدد"); A("adv.settle", "Settle early", "سداد مبكر"); A("adv.cancelUnpaid", "Withdraw (nothing deducted)", "سحب (لم يُخصم شيء)"); A("adv.new", "Request an advance", "طلب سلفة");
         A("adv.startYear", "Start year", "سنة البدء"); A("adv.startMonth", "Start month", "شهر البدء");

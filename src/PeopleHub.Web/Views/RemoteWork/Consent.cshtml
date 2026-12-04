@@ -1,0 +1,25 @@
+@using PeopleHub.Application.Modules.Attendance
+@{ Func<string, string, string> X = (en, a) => T.IsAr ? a : en;
+  ViewData["Title"] = X("GPS consent", "موافقة GPS");
+  var rules = (RemoteWorkRules)ViewBag.Rules; var consent = (RemoteGpsConsent?)ViewBag.Consent; }
+<div class="page-head"><div><h1>@X("GPS consent", "موافقة GPS")</h1><div class="sub">@X("Location proof for remote work days", "إثبات الموقع لأيام العمل عن بعد")</div></div></div>
+<div class="card"><div class="card-b">
+@if (rules.ProofMode != RemoteProofMode.Gps) {
+ <p class="muted">@X("Your company does not currently use GPS location proof.", "شركتك لا تستخدم حالياً إثبات الموقع عبر GPS.")</p>
+} else {
+ <h2>@X("What you agree to", "ما توافق عليه")</h2>
+ <ul>
+  <li>@X("Your location is read once, only at the moment you check in or out on an approved remote work day. It is never read in the background or tracked continuously.", "يُقرأ موقعك مرة واحدة فقط لحظة تسجيل الحضور أو الانصراف في يوم عمل عن بعد معتمد. لا يُقرأ في الخلفية ولا يُتتبع باستمرار.")</li>
+  <li>@X("Only the result is kept by default: verified or unverified, plus a coarse distance band (for example 'within 250 m'). Raw coordinates are stored only if the company enables that, and are deleted automatically after the retention period.", "تُحفظ النتيجة فقط افتراضياً: مؤكد أو غير مؤكد، مع نطاق مسافة تقريبي (مثل «ضمن ٢٥٠ متراً»). لا تُحفظ الإحداثيات الخام إلا إذا فعلت الشركة ذلك، وتُحذف تلقائياً بعد فترة الاحتفاظ.")</li>
+  <li>@X("An unverified result never blocks your check-in and never affects your pay.", "النتيجة غير المؤكدة لا تمنع تسجيل حضورك أبداً ولا تؤثر على راتبك.")</li>
+  <li>@X("You can see what was recorded about you on your attendance page, and you can revoke this consent at any time. Revoking stops collection from the next check-in.", "يمكنك رؤية ما سُجل عنك في صفحة حضورك، ويمكنك سحب هذه الموافقة في أي وقت. السحب يوقف الجمع من تسجيل الحضور التالي.")</li>
+ </ul>
+ if (consent == null) {
+  <form method="post" action="/RemoteWork/ConsentGps" asp-antiforgery="true"><button class="btn btn-primary">@X("I agree to GPS location proof", "أوافق على إثبات الموقع عبر GPS")</button></form>
+ } else {
+  <p>@X("Consent active since", "الموافقة مفعلة منذ") @consent.ConsentedAt.ToString("yyyy-MM-dd HH:mm") UTC</p>
+  <form method="post" action="/RemoteWork/RevokeGps" asp-antiforgery="true"><button class="btn">@X("Revoke consent", "سحب الموافقة")</button></form>
+ }
+ <p class="mt18"><a href="/RemoteWork">@X("Back to remote work", "عودة إلى العمل عن بعد")</a></p>
+}
+</div></div>

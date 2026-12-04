@@ -53,6 +53,36 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
     /// <summary>US-RW-001 policy, parsed from AppSetting "Remote.*" (same keys as RemoteWorkService).</summary>
     public async Task<RemoteWorkRules> RemoteRulesAsync() => RemoteWorkService.ParseRules(await repo.ToListAsync(repo.Query<AppSetting>().Where(x => x.Key.StartsWith("Remote."))));
 
+    /// <summary>US-RW-008/008a/008b: stamps the location proof outcome on a remote punch. Only the result (and at most a coarse band) is stored;
+    /// raw IP/coordinates only when the company opted in, purged by the retention job. Unverified never blocks the punch.</summary>
+    private async Task ApplyLocationProofAsync(Employee e, AttendanceRecord rec, string? clientIp, double? lat, double? lon)
+    {
+        if (rec.Source != AttendanceSource.Remote) return;
+        var rules = await RemoteRulesAsync();
+        rec.LocationCheck = LocationCheck.NotChecked; rec.LocationDistanceBandM = null;
+        if (rules.ProofMode == RemoteProofMode.None) return;
+        if (rules.ProofMode == RemoteProofMode.IpAllowlist)
+        {
+            var m = IpAllowlist.Matches(clientIp, rules.AllowedIps);
+            rec.LocationCheck = m == null ? LocationCheck.NotChecked : m.Value ? LocationCheck.Verified : LocationCheck.Unverified;
+            if (rules.KeepRawLocation && m != null && clientIp != null) { rec.LocationRaw = clientIp; rec.LocationAt = clock.UtcNow; }
+            return;
+        }
+        // GPS: consent first - without it nothing is read or stored, even if the client sent coordinates.
+        var consent = await repo.AnyAsync(repo.Query<RemoteGpsConsent>().Where(x => x.EmployeeId == e.Id && x.RevokedAt == null));
+        if (!consent || lat == null || lon == null || rules.GpsLat == null || rules.GpsLon == null) { rec.LocationCheck = LocationCheck.Unverified; return; }
+        var dist = GpsMath.DistanceM(rules.GpsLat.Value, rules.GpsLon.Value, lat.Value, lon.Value);
+        rec.LocationCheck = dist <= rules.GpsRadiusM ? LocationCheck.Verified : LocationCheck.Unverified;
+        rec.LocationDistanceBandM = GpsMath.BandM(dist);
+        if (rules.KeepRawLocation) { rec.LocationRaw = $"{lat.Value:F6},{lon.Value:F6}"; rec.LocationAt = clock.UtcNow; }
+    }
+
+    public async Task<bool> HasGpsConsentAsync()
+    {
+        var empId = me.EmployeeId ?? -1;
+        return await repo.AnyAsync(repo.Query<RemoteGpsConsent>().Where(x => x.EmployeeId == empId && x.RevokedAt == null));
+    }
+
     /// <summary>US-RW-005: an approved, non-cancelled remote day for this employee and date. Policy changes do not alter approved days (decision 1), so this ignores the current Enabled flag.</summary>
     public async Task<bool> IsApprovedRemoteDayAsync(int employeeId, DateTime date) =>
         await repo.AnyAsync(repo.Query<RemoteWorkDay>().Where(x => !x.Cancelled && x.Date == date.Date && x.Request!.EmployeeId == employeeId && x.Request.Status == RequestStatus.Approved));
@@ -77,8 +107,8 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
         return await repo.FirstOrDefaultAsync(repo.Query<AttendanceRecord>().Where(r => r.EmployeeId == e.Id && r.Date == d));
     }
 
-    public Task CheckInAsync() => repo.AtomicAsync(()=>CheckInCoreAsync());
-    private async Task CheckInCoreAsync()
+    public Task CheckInAsync(string? clientIp = null, double? lat = null, double? lon = null) => repo.AtomicAsync(()=>CheckInCoreAsync(clientIp,lat,lon));
+    private async Task CheckInCoreAsync(string? clientIp, double? lat, double? lon)
     {
         if (SettingsService.DeviceMode) throw new DomainException("err.deviceMode");
         var e = await MeAsync();
@@ -91,13 +121,14 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
         var rec = existing ?? new AttendanceRecord { EmployeeId = e.Id, Date = today };
         rec.CheckIn = clock.Now; rec.Source = await IsApprovedRemoteDayAsync(e.Id, today) ? AttendanceSource.Remote : AttendanceSource.MobileApp; // US-RW-005: approved remote day punches as Remote
         rec.Recompute(await ShiftOfAsync(e,rec.Date),null,await ShiftCalendar.RulesAsync(repo,e.EmploymentType));
+        await ApplyLocationProofAsync(e, rec, clientIp, lat, lon); // US-RW-008: proof on remote punches; never blocks
         if (existing == null) repo.Add(rec);
         repo.Add(AttendanceEvidence.Capture(rec,"CheckIn",me.Email,clock.UtcNow));
         await repo.SaveAsync();
     }
 
-    public Task CheckOutAsync() => repo.AtomicAsync(()=>CheckOutCoreAsync());
-    private async Task CheckOutCoreAsync()
+    public Task CheckOutAsync(string? clientIp = null, double? lat = null, double? lon = null) => repo.AtomicAsync(()=>CheckOutCoreAsync(clientIp,lat,lon));
+    private async Task CheckOutCoreAsync(string? clientIp, double? lat, double? lon)
     {
         if (SettingsService.DeviceMode) throw new DomainException("err.deviceMode");
         var e = await MeAsync();
@@ -110,6 +141,7 @@ public class AttendanceService(IRepository repo, AccessScope scope, ICurrentUser
         if (rec.CheckOut <= rec.CheckIn) rec.CheckOut = rec.CheckIn.Value.AddMinutes(1);
         rec.Recompute(await ShiftOfAsync(e,rec.Date),null,await ShiftCalendar.RulesAsync(repo,e.EmploymentType));
         if (rec.Source == AttendanceSource.Remote && !(await RemoteRulesAsync()).OvertimeOnRemote) rec.OvertimeMinutes = 0; // US-RW-001: overtime on remote days is configurable
+        await ApplyLocationProofAsync(e, rec, clientIp, lat, lon); // US-RW-008: re-verify at check-out
         repo.Add(AttendanceEvidence.Capture(rec,"CheckOut",me.Email,clock.UtcNow,"",beforeIn,beforeOut));
         await repo.SaveAsync();
     }

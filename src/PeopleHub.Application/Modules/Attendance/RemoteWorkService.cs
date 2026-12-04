@@ -14,7 +14,8 @@ public record RemoteRow(RemoteWorkRequest Request, Employee Employee, string? De
 public class RemoteWorkService(IRepository repo, AccessScope scope, ICurrentUser me, AuditService audit, NotificationService notify, AppClock clock, WorkflowService flows)
 {
     public const string Kind = "Remote";
-    public static readonly string[] Keys = ["Remote.Enabled", "Remote.MaxDaysPerMonth", "Remote.EmploymentTypes", "Remote.ApprovalNeeded", "Remote.NoticeDays", "Remote.AllowSameDay", "Remote.RequireCheckInOut", "Remote.OvertimeOnRemote"];
+    public static readonly string[] Keys = ["Remote.Enabled", "Remote.MaxDaysPerMonth", "Remote.EmploymentTypes", "Remote.ApprovalNeeded", "Remote.NoticeDays", "Remote.AllowSameDay", "Remote.RequireCheckInOut", "Remote.OvertimeOnRemote",
+        "Remote.ProofMode", "Remote.AllowedIps", "Remote.GpsLat", "Remote.GpsLon", "Remote.GpsRadiusM", "Remote.KeepRawLocation", "Remote.LocationRetentionDays"];
 
     public static RemoteWorkRules ParseRules(IEnumerable<AppSetting> rows)
     {
@@ -23,21 +24,38 @@ public class RemoteWorkService(IRepository repo, AccessScope scope, ICurrentUser
         bool B(string k, bool d) => bool.TryParse(V(k), out var b) ? b : d;
         int I(string k, int d) => int.TryParse(V(k), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : d;
         var types = V(Keys[2]);
+        double? D(string k) => double.TryParse(V(k), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null;
         return new RemoteWorkRules(B(Keys[0], false), Math.Clamp(I(Keys[1], 4), 0, 31),
             string.IsNullOrWhiteSpace(types) ? "FullTime,PartTime,Contractor" : types.Trim(),
-            B(Keys[3], true), Math.Clamp(I(Keys[4], 1), 0, 30), B(Keys[5], false), B(Keys[6], true), B(Keys[7], true));
+            B(Keys[3], true), Math.Clamp(I(Keys[4], 1), 0, 30), B(Keys[5], false), B(Keys[6], true), B(Keys[7], true),
+            Enum.TryParse<RemoteProofMode>(V(Keys[8]), out var pm) ? pm : RemoteProofMode.None, (V(Keys[9]) ?? "").Trim(),
+            D(Keys[10]), D(Keys[11]), Math.Clamp(I(Keys[12], 500), 10, 50000), B(Keys[13], false), Math.Clamp(I(Keys[14], 30), 1, 365));
     }
 
     public async Task<RemoteWorkRules> RulesAsync() => ParseRules(await repo.ToListAsync(repo.Query<AppSetting>().Where(x => x.Key.StartsWith("Remote."))));
 
-    public Task SetRulesAsync(bool enabled, int maxDaysPerMonth, string? employmentTypes, bool approvalNeeded, int noticeDays, bool allowSameDay, bool requireCheckInOut, bool overtimeOnRemote) => repo.AtomicAsync(async () =>
+    public Task SetRulesAsync(bool enabled, int maxDaysPerMonth, string? employmentTypes, bool approvalNeeded, int noticeDays, bool allowSameDay, bool requireCheckInOut, bool overtimeOnRemote,
+        RemoteProofMode proofMode = RemoteProofMode.None, string? allowedIps = null, double? gpsLat = null, double? gpsLon = null, int gpsRadiusM = 500, bool keepRawLocation = false, int locationRetentionDays = 30) => repo.AtomicAsync(async () =>
     {
         if (!me.Can(Perm.AttManage)) throw new DomainException("err.forbidden");
         if (maxDaysPerMonth < 0 || maxDaysPerMonth > 31 || noticeDays < 0 || noticeDays > 30) throw new DomainException("err.required");
         var types = string.IsNullOrWhiteSpace(employmentTypes) ? "" : string.Join(',', employmentTypes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         if (types.Split(',', StringSplitOptions.RemoveEmptyEntries).Any(t => !Enum.TryParse<EmploymentType>(t, out _))) throw new DomainException("err.remoteType");
         if (enabled && types.Length == 0) throw new DomainException("err.remoteType");
-        var values = new[] { enabled.ToString(), maxDaysPerMonth.ToString(CultureInfo.InvariantCulture), types, approvalNeeded.ToString(), noticeDays.ToString(CultureInfo.InvariantCulture), allowSameDay.ToString(), requireCheckInOut.ToString(), overtimeOnRemote.ToString() };
+        // US-RW-008a/b validation: every allowlist entry must parse; GPS mode needs a company point and a sane radius/retention.
+        var ips = (allowedIps ?? "").Trim();
+        foreach (var entry in ips.Split(new[] { ',', ' ', '\n', '\r', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = entry.Split('/');
+            if (!System.Net.IPAddress.TryParse(parts[0], out var net) || parts.Length > 2) throw new DomainException("err.remoteIps");
+            var bits = net.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 32 : 128;
+            if (parts.Length == 2 && (!int.TryParse(parts[1], out var px) || px < 0 || px > bits)) throw new DomainException("err.remoteIps");
+        }
+        if (gpsRadiusM < 10 || gpsRadiusM > 50000 || locationRetentionDays < 1 || locationRetentionDays > 365) throw new DomainException("err.required");
+        if (gpsLat is < -90 or > 90 || gpsLon is < -180 or > 180) throw new DomainException("err.required");
+        if (proofMode == RemoteProofMode.Gps && (gpsLat == null || gpsLon == null)) throw new DomainException("err.required");
+        var values = new[] { enabled.ToString(), maxDaysPerMonth.ToString(CultureInfo.InvariantCulture), types, approvalNeeded.ToString(), noticeDays.ToString(CultureInfo.InvariantCulture), allowSameDay.ToString(), requireCheckInOut.ToString(), overtimeOnRemote.ToString(),
+            proofMode.ToString(), ips, gpsLat?.ToString(CultureInfo.InvariantCulture) ?? "", gpsLon?.ToString(CultureInfo.InvariantCulture) ?? "", gpsRadiusM.ToString(CultureInfo.InvariantCulture), keepRawLocation.ToString(), locationRetentionDays.ToString(CultureInfo.InvariantCulture) };
         for (var i = 0; i < Keys.Length; i++)
         {
             var key = Keys[i];
@@ -45,9 +63,37 @@ public class RemoteWorkService(IRepository repo, AccessScope scope, ICurrentUser
             if (row == null) { row = new() { Key = key }; repo.Add(row); }
             row.Value = values[i];
         }
-        audit.Log("RemoteRules", "Company", "Remote", $"remote work {(enabled ? "enabled" : "disabled")}; max {maxDaysPerMonth} days/month; types {types}; approval {approvalNeeded}; notice {noticeDays}d; same-day {allowSameDay}; check-in/out required {requireCheckInOut}; overtime on remote days {overtimeOnRemote}; approved requests unchanged");
+        audit.Log("RemoteRules", "Company", "Remote", $"remote work {(enabled ? "enabled" : "disabled")}; max {maxDaysPerMonth} days/month; types {types}; approval {approvalNeeded}; notice {noticeDays}d; same-day {allowSameDay}; check-in/out required {requireCheckInOut}; overtime on remote days {overtimeOnRemote}; proof {proofMode}; raw location kept {keepRawLocation} (retention {locationRetentionDays}d); approved requests unchanged");
         await repo.SaveAsync();
     });
+
+    /// <summary>US-RW-008b: the employee's own GPS consent (opt-in). Audited.</summary>
+    public Task ConsentGpsAsync() => repo.AtomicAsync(async () =>
+    {
+        var empId = me.EmployeeId ?? throw new DomainException("err.forbidden");
+        if ((await RulesAsync()).ProofMode != RemoteProofMode.Gps) throw new DomainException("err.remoteOff");
+        var existing = await repo.FirstOrDefaultAsync(repo.Query<RemoteGpsConsent>().Where(x => x.EmployeeId == empId && x.RevokedAt == null));
+        if (existing != null) return;
+        repo.Add(new RemoteGpsConsent { EmployeeId = empId, ConsentedAt = clock.UtcNow });
+        audit.Log("Consent", "RemoteGps", empId, "GPS consent given");
+        await repo.SaveAsync();
+    });
+
+    /// <summary>US-RW-008b: revoking stops collection from the next punch. Audited.</summary>
+    public Task RevokeGpsAsync() => repo.AtomicAsync(async () =>
+    {
+        var empId = me.EmployeeId ?? throw new DomainException("err.forbidden");
+        var existing = await repo.FirstOrDefaultAsync(repo.Query<RemoteGpsConsent>().Where(x => x.EmployeeId == empId && x.RevokedAt == null)) ?? throw new DomainException("err.notFound");
+        existing.RevokedAt = clock.UtcNow;
+        audit.Log("Revoke", "RemoteGps", empId, "GPS consent revoked");
+        await repo.SaveAsync();
+    });
+
+    public async Task<RemoteGpsConsent?> GpsConsentAsync()
+    {
+        var empId = me.EmployeeId ?? -1;
+        return await repo.FirstOrDefaultAsync(repo.Query<RemoteGpsConsent>().Where(x => x.EmployeeId == empId && x.RevokedAt == null));
+    }
 
     /// <summary>US-RW-002: HR grants a per-employee eligibility override (fully remote role etc.) with a mandatory reason. Audited.</summary>
     public Task GrantEligibilityAsync(int employeeId, int maxDaysPerMonth, string? reason) => repo.AtomicAsync(async () =>

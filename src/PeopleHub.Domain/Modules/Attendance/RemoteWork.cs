@@ -1,8 +1,12 @@
 namespace PeopleHub.Domain.Entities;
 
 /// <summary>US-RW-001: per-company remote work policy (العمل عن بعد), read from AppSetting "Remote.*". Off by default.</summary>
+public enum RemoteProofMode { None = 0, IpAllowlist = 1, Gps = 2 }
+
 public record RemoteWorkRules(bool Enabled = false, int MaxDaysPerMonth = 4, string EmploymentTypes = "FullTime,PartTime,Contractor",
-    bool ApprovalNeeded = true, int NoticeDays = 1, bool AllowSameDay = false, bool RequireCheckInOut = true, bool OvertimeOnRemote = true)
+    bool ApprovalNeeded = true, int NoticeDays = 1, bool AllowSameDay = false, bool RequireCheckInOut = true, bool OvertimeOnRemote = true,
+    RemoteProofMode ProofMode = RemoteProofMode.None, string AllowedIps = "", double? GpsLat = null, double? GpsLon = null,
+    int GpsRadiusM = 500, bool KeepRawLocation = false, int LocationRetentionDays = 30)
 {
     public bool Allows(EmploymentType t) => EmploymentTypes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(t.ToString());
 }
@@ -113,5 +117,62 @@ public class RemoteWorkEligibility
     public DateTime? RevokedAt { get; set; }
     public string? RevokedBy { get; set; }
     public string? RevokeReason { get; set; }
+    public bool Active => RevokedAt == null;
+}
+
+/// <summary>US-RW-008a: compares a client IP against a comma/space separated allowlist of plain IPs and CIDR ranges (v4/v6).
+/// Returns null when nothing is configured (Not checked); the raw IP is never stored here.</summary>
+public static class IpAllowlist
+{
+    public static bool? Matches(string? ip, string? allowlist)
+    {
+        var entries = (allowlist ?? "").Split(new[] { ',', ' ', '\n', '\r', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (entries.Length == 0) return null;
+        if (!System.Net.IPAddress.TryParse(ip ?? "", out var addr)) return false;
+        foreach (var e in entries)
+        {
+            var parts = e.Split('/');
+            if (!System.Net.IPAddress.TryParse(parts[0], out var net)) continue;
+            if (net.AddressFamily != addr.AddressFamily) continue;
+            var bits = net.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 32 : 128;
+            if (parts.Length > 2 || (parts.Length == 2 && (!int.TryParse(parts[1], out var p) || p < 0 || p > bits))) continue;
+            var prefix = parts.Length == 2 ? int.Parse(parts[1]) : bits;
+            var a = addr.GetAddressBytes(); var n = net.GetAddressBytes();
+            var ok = true;
+            for (var i = 0; i < prefix / 8 && ok; i++) ok = a[i] == n[i];
+            if (ok && prefix % 8 != 0)
+            {
+                var mask = (byte)(0xFF << (8 - prefix % 8));
+                ok = (a[prefix / 8] & mask) == (n[prefix / 8] & mask);
+            }
+            if (ok) return true;
+        }
+        return false;
+    }
+}
+
+/// <summary>US-RW-008b: haversine distance and the coarse band the record keeps instead of raw coordinates.</summary>
+public static class GpsMath
+{
+    public static double DistanceM(double lat1, double lon1, double lat2, double lon2)
+    {
+        const double R = 6371000;
+        double Rad(double d) => d * Math.PI / 180;
+        var dLat = Rad(lat2 - lat1); var dLon = Rad(lon2 - lon1);
+        var h = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(Rad(lat1)) * Math.Cos(Rad(lat2)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        return 2 * R * Math.Asin(Math.Min(1, Math.Sqrt(h)));
+    }
+
+    public static int BandM(double distanceM) => distanceM <= 100 ? 100 : distanceM <= 250 ? 250 : distanceM <= 500 ? 500 : distanceM <= 1000 ? 1000 : 25000;
+}
+
+/// <summary>US-RW-008b: an employee's explicit GPS consent (opt-in, revocable). No consent, no read.</summary>
+public class RemoteGpsConsent
+{
+    public int Id { get; set; }
+    public int EmployeeId { get; set; }
+    public Employee? Employee { get; set; }
+    public DateTime ConsentedAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
     public bool Active => RevokedAt == null;
 }

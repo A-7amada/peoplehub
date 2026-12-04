@@ -15,7 +15,7 @@ public class RemoteWorkController(Loc loc, RemoteWorkService svc, ApprovalServic
 {
     public async Task<IActionResult> Index(int? employeeId, int? departmentId, DateTime? from, DateTime? to, RequestStatus? status)
     {
-        ViewBag.Today = clock.Today; ViewBag.Rules = await svc.RulesAsync();
+        ViewBag.Today = clock.Today; ViewBag.Rules = await svc.RulesAsync(); ViewBag.GpsConsent = await svc.GpsConsentAsync();
         ViewBag.Manager = me.Can(Perm.AttManage);
         ViewBag.Filter = (employeeId, departmentId, from, to, status);
         ViewBag.Rows = await svc.ListAsync(employeeId, departmentId, from, to, status);
@@ -40,8 +40,22 @@ public class RemoteWorkController(Loc loc, RemoteWorkService svc, ApprovalServic
     public Task<IActionResult> CancelApproved(int id, string? reason) => Do(() => svc.CancelApprovedAsync(id, reason), "msg.saved", () => RedirectToAction(nameof(Index)));
 
     [HttpPost]
-    public Task<IActionResult> Settings(bool enabled, int maxDaysPerMonth, string[]? employmentTypes, bool approvalNeeded, int noticeDays, bool allowSameDay, bool requireCheckInOut, bool overtimeOnRemote)
-        => Do(() => svc.SetRulesAsync(enabled, maxDaysPerMonth, employmentTypes == null ? null : string.Join(',', employmentTypes), approvalNeeded, noticeDays, allowSameDay, requireCheckInOut, overtimeOnRemote), "msg.saved", () => RedirectToAction(nameof(Index)));
+    public Task<IActionResult> Settings(bool enabled, int maxDaysPerMonth, string[]? employmentTypes, bool approvalNeeded, int noticeDays, bool allowSameDay, bool requireCheckInOut, bool overtimeOnRemote,
+        RemoteProofMode proofMode = RemoteProofMode.None, string? allowedIps = null, double? gpsLat = null, double? gpsLon = null, int gpsRadiusM = 500, bool keepRawLocation = false, int locationRetentionDays = 30)
+        => Do(() => svc.SetRulesAsync(enabled, maxDaysPerMonth, employmentTypes == null ? null : string.Join(',', employmentTypes), approvalNeeded, noticeDays, allowSameDay, requireCheckInOut, overtimeOnRemote, proofMode, allowedIps, gpsLat, gpsLon, gpsRadiusM, keepRawLocation, locationRetentionDays), "msg.saved", () => RedirectToAction(nameof(Index)));
+
+    /// <summary>US-RW-008b: GPS consent screen (AR/EN). Shown only in GPS proof mode.</summary>
+    public async Task<IActionResult> Consent()
+    {
+        ViewBag.Rules = await svc.RulesAsync(); ViewBag.Consent = await svc.GpsConsentAsync();
+        return View();
+    }
+
+    [HttpPost]
+    public Task<IActionResult> ConsentGps() => Do(() => svc.ConsentGpsAsync(), "msg.saved", () => RedirectToAction(nameof(Consent)));
+
+    [HttpPost]
+    public Task<IActionResult> RevokeGps() => Do(() => svc.RevokeGpsAsync(), "msg.saved", () => RedirectToAction(nameof(Consent)));
 
     [HttpPost]
     public Task<IActionResult> GrantEligibility(int employeeId, int maxDaysPerMonth, string? reason)

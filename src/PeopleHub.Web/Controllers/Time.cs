@@ -26,6 +26,7 @@ public class AttendanceController(Loc loc, AttendanceService svc, OrgService org
             ViewBag.Own = eid == me.EmployeeId;
             ViewBag.Evidence=await svc.EvidenceAsync(eid.Value,y,m);
             ViewBag.Locked=await svc.IsLockedAsync(eid.Value,y,m);
+            if (eid == me.EmployeeId) { var remoteRules = await svc.RemoteRulesAsync(); ViewBag.ProofGps = remoteRules.ProofMode == RemoteProofMode.Gps; ViewBag.GpsConsented = ViewBag.ProofGps && await svc.HasGpsConsentAsync(); }
             return View(await svc.MonthAsync(eid.Value, y, m));
         }
         catch (DomainException ex) { TempData["err"] = L[ex.Message]; return Redirect("/"); }
@@ -43,8 +44,9 @@ public class AttendanceController(Loc loc, AttendanceService svc, OrgService org
     }
 
     [HttpPost,RequireStepUp]public Task<IActionResult> Lock(int employeeId,int year,int month,string reason)=>Do(()=>svc.LockAsync(employeeId,year,month,reason),"msg.saved",()=>RedirectToAction(nameof(Index),new{id=employeeId,year,month}));
-    [HttpPost] public Task<IActionResult> CheckIn() => Do(svc.CheckInAsync, "msg.checkedIn", () => Back("/Attendance"));
-    [HttpPost] public Task<IActionResult> CheckOut() => Do(svc.CheckOutAsync, "msg.checkedOut", () => Back("/Attendance"));
+    // US-RW-008a: the client IP is the one ProxyHeaders resolved server-side; a spoofed X-Forwarded-For from an untrusted proxy never reaches here.
+    [HttpPost] public Task<IActionResult> CheckIn(double? lat, double? lon) => Do(() => svc.CheckInAsync(HttpContext.Connection.RemoteIpAddress?.ToString(), lat, lon), "msg.checkedIn", () => Back("/Attendance"));
+    [HttpPost] public Task<IActionResult> CheckOut(double? lat, double? lon) => Do(() => svc.CheckOutAsync(HttpContext.Connection.RemoteIpAddress?.ToString(), lat, lon), "msg.checkedOut", () => Back("/Attendance"));
 
     [HttpPost]
     public Task<IActionResult> Manual(int employeeId, DateTime date, string? checkIn, string? checkOut, AttendanceSource source,string? reason)

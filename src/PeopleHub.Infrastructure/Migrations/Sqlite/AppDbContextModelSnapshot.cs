@@ -726,6 +726,18 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                     b.Property<int>("LateMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("LocationAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LocationCheck")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("LocationDistanceBandM")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LocationRaw")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("OvertimeMinutes")
                         .HasColumnType("INTEGER");
 
@@ -5647,6 +5659,41 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                     b.ToTable("RehireRequest");
                 });
 
+            modelBuilder.Entity("PeopleHub.Domain.Entities.RemoteGpsConsent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ConsentedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("RemoteGpsConsent");
+                });
+
             modelBuilder.Entity("PeopleHub.Domain.Entities.RemoteWorkDay", b =>
                 {
                     b.Property<int>("Id")
@@ -7203,6 +7250,17 @@ namespace PeopleHub.Infrastructure.Migrations.Sqlite
                 });
 
             modelBuilder.Entity("PeopleHub.Domain.Entities.PerformanceReview", b =>
+                {
+                    b.HasOne("PeopleHub.Domain.Entities.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Employee");
+                });
+
+            modelBuilder.Entity("PeopleHub.Domain.Entities.RemoteGpsConsent", b =>
                 {
                     b.HasOne("PeopleHub.Domain.Entities.Employee", "Employee")
                         .WithMany()

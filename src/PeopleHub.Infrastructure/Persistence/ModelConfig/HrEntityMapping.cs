@@ -65,6 +65,7 @@ static class HrEntityMapping
         b.Entity<RemoteWorkRequest>(e => { e.Navigation(x => x.Employee).AutoInclude(); e.HasIndex(x => new { x.EmployeeId, x.StartDate }); e.Navigation(x => x.ExpandedDays).AutoInclude(); });
         b.Entity<RemoteWorkDay>(e => { e.HasIndex(x => new { x.RequestId, x.Date }); e.HasIndex(x => x.Date); });
         b.Entity<RemoteWorkEligibility>(e => { e.Navigation(x => x.Employee).AutoInclude(); e.HasIndex(x => x.EmployeeId); });
+        b.Entity<RemoteGpsConsent>(e => { e.HasIndex(x => x.EmployeeId); });
         b.Entity<AttendanceCorrection>().Navigation(x => x.Employee).AutoInclude();
         b.Entity<AdvanceRequest>().Navigation(x => x.Employee).AutoInclude();
         b.Entity<AttendanceRecord>().HasIndex(x => new { x.EmployeeId, x.Date }).IsUnique();
