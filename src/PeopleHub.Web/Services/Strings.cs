@@ -110,7 +110,7 @@ public partial class Loc
         // dashboard
         A("dash.welcome", "Welcome", "أهلاً"); A("dash.scopeCompany", "Company view", "عرض الشركة"); A("dash.scopeTeam", "Your team view", "عرض فريقك");
         A("dash.headcount", "Active employees", "الموظفون النشطون"); A("dash.presentToday", "Present today", "حاضرون اليوم");
-        A("dash.onLeave", "On leave today", "في إجازة اليوم"); A("dash.pending", "Waiting for your approval", "بانتظار موافقتك");
+        A("dash.onLeave", "On leave today", "في إجازة اليوم"); A("dash.remoteToday", "Remote today", "يعمل عن بعد اليوم"); A("dash.pending", "Waiting for your approval", "بانتظار موافقتك");
         A("dash.payroll", "Monthly base payroll", "إجمالي الأساسي الشهري");
         A("dash.attTrend", "Attendance rate", "نسبة الحضور"); A("dash.last7", "Last 7 working days", "آخر 7 أيام عمل");
         A("dash.byDept", "People by department", "الموظفون حسب الإدارة"); A("dash.payTrend", "Payroll cost", "تكلفة الرواتب");

@@ -40,6 +40,9 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
             present += onMission.Count(id => !recsToday.Any(r => r.EmployeeId == id && r.Status != AttendanceStatus.Absent));
         }
         var late = recsToday.Count(r => r.Status == AttendanceStatus.Late && (ids == null || ids.Contains(r.EmployeeId)));
+        // US-RW-006: approved remote days today within the viewer's scope.
+        var remoteToday = (await repo.ToListAsync(repo.Query<RemoteWorkDay>().Where(x => !x.Cancelled && x.Date == today && x.Request!.Status == RequestStatus.Approved).Select(x => x.Request!.EmployeeId)))
+            .Where(id => ids == null || ids.Contains(id)).Distinct().Count();
         var pending = await approvals.PendingForMeAsync();
         var company = ids == null;
 
@@ -48,6 +51,7 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
             new("dash.headcount", working.Count.ToString(), $"{vis.Count - working.Count}", "blue"),
             new("dash.presentToday", AttendanceCalculator.IsWeekend(today) ? "–" : present.ToString(), late > 0 ? $"{late}" : null, "green"),
             new("dash.onLeave", onLeave.ToString(), null, "amber"),
+            new("dash.remoteToday", remoteToday.ToString(), null, "violet"),
             new("dash.pending", pending.ToString(), null, "violet"),
         };
 
@@ -99,9 +103,9 @@ public class ReportService(IRepository repo, AccessScope scope, ICurrentUser me,
             case "attendance":
                 var w = emps.Where(e => e.IsWorking).ToList();
                 var s = await attendance.SummariesAsync(w, year, month);
-                return new("attendance", ["Code", "Name", "Working days", "Present", "Late (count)", "Late (min)", "Absent", "Excused", "Leave days", "Overtime h", "Mission days"],
+                return new("attendance", ["Code", "Name", "Working days", "Present", "Late (count)", "Late (min)", "Absent", "Excused", "Leave days", "Overtime h", "Mission days", "Remote days"],
                     w.Select(e => { var x = s[e.Id]; return new List<string> { e.Code, e.FullName, x.WorkingDays.ToString(), x.PresentDays.ToString(), x.LateCount.ToString(), x.LateMinutes.ToString(),
-                        x.AbsentDays.ToString(), x.ExcusedAbsences.ToString(), x.LeaveDays.ToString(), x.OvertimeHours.ToString("0.#", CultureInfo.InvariantCulture), x.MissionDays.ToString("0.#", CultureInfo.InvariantCulture) }; }).ToList());
+                        x.AbsentDays.ToString(), x.ExcusedAbsences.ToString(), x.LeaveDays.ToString(), x.OvertimeHours.ToString("0.#", CultureInfo.InvariantCulture), x.MissionDays.ToString("0.#", CultureInfo.InvariantCulture), x.RemoteDays.ToString("0.#", CultureInfo.InvariantCulture) }; }).ToList());
             case "leave":
                 var bals = (await repo.ToListAsync(repo.Query<LeaveBalance>().Where(b => b.Year == year))).Where(b => emps.Any(e => e.Id == b.EmployeeId)).Where(b=>me.EmployeeId==b.EmployeeId||me.Can(Perm.LeaveEvidence)).ToList();
                 return new("leave", ["Code", "Name", "Leave type", "Entitled", "Carried over", "Used", "Remaining"],

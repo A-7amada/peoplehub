@@ -1,7 +1,7 @@
 namespace PeopleHub.Domain.Entities;
 
 public enum AttendanceStatus { Present = 0, Late = 1, Absent = 2 }
-public enum AttendanceSource { Manual = 0, Fingerprint = 1, MobileApp = 2 }
+public enum AttendanceSource { Manual = 0, Fingerprint = 1, MobileApp = 2, Remote = 3 }
 
 public class Shift
 {
