@@ -43,7 +43,8 @@ public class MissionService(IRepository repo, AccessScope scope, ICurrentUser me
     });
 
     /// <summary>The default cycle (manager, then HR) is created on first use for companies that existed before missions.</summary>
-    public async Task EnsureWorkflowAsync()
+    public Task EnsureWorkflowAsync() => repo.AtomicAsync(EnsureWorkflowCoreAsync);
+    private async Task EnsureWorkflowCoreAsync()
     {
         if (await repo.AnyAsync(repo.Query<WorkflowDefinition>().Where(w => w.Kind == Kind))) return;
         var w = new WorkflowDefinition { Kind = Kind, Description = "Manager, then HR" };
