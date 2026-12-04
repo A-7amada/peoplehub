@@ -1,6 +1,6 @@
 # Onboarding smoke runbook (NEW-09, AC1, AC4, AC5)
 Fictional tenant only. No secrets here: passwords come from the vault or the platform console at the time, never from this file. Illustrative.
-Status: the runbook is written. The automated script (AC2, AC3 as a script) is NOT built yet, so every step below is manual today.
+Status: the runbook is written and the script exists: `PEOPLEHUB_SMOKE_URL=https://<host> node scripts/onboarding-smoke.cjs` (Node 22, no packages). It prints PASS or FAIL with the step name and stops at the first failure; `PEOPLEHUB_SMOKE_BREAK=<step text>` forces a failure to prove the reporting. The script covers health, login, language, employee add form, leave request, approval, attendance, payroll preview, export and cleanup using the demo-seed accounts. It does NOT create a tenant or suspend one (steps 1, 10, 11 below stay manual: they need the platform staff login from the vault), and the employee step only proves the add form renders, it does not save a new employee. Live run 2026-12-04 on staging: 11 of 11 steps passed; forced failure at step 1 reported by name with exit code 1.
 
 1. Platform console (/Platform/Login, staff login from the vault): create a tenant with a fictional name and short company code. Expect: tenant listed as Active, an HR admin login is shown once.
 2. Sign in at /Account/Login with the company code and the HR admin login. Expect: dashboard loads, banner about fictional data visible.
